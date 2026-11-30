@@ -1,0 +1,242 @@
+import i18n from 'i18next';
+import { initReactI18next } from 'react-i18next';
+
+const resources = {
+  id: {
+    translation: {
+      nav: {
+        home: 'Home',
+        about: 'About',
+        skills: 'Skill',
+        experience: 'Experience',
+        projects: 'Project',
+        contact: 'Contact',
+        menu: 'Menu',
+      },
+      preloader: {
+        skip: 'Skip',
+        initializing: 'Menginisialisasi modul sistem...',
+        bootComplete: 'SISTEM SIAP // MEMUAT ANTARMUKA',
+      },
+      hero: {
+        sysStatus: 'SYS.ONLINE // PORTFOLIO v1.0',
+        scrollDown: 'Gulir ke bawah',
+        exploreProjects: 'Jelajahi Proyek',
+        contactMe: 'Hubungi Saya',
+        hoverPause: 'Arahkan kursor untuk menjeda marquee',
+      },
+      about: {
+        subheadline: '// Get to know me',
+        headlinePrefix: "Hello, I'm",
+        roleHighlightsTitle: 'Fokus Peran & Teknologi Utama',
+        downloadCv: 'Download CV',
+        downloadingCv: 'Mengunduh CV...',
+        cvReadyHint: 'Format PDF • Siap Diunduh',
+        formalPhotoLabel: 'Profil Resmi',
+      },
+      skills: {
+        eyebrow: '// Technical Stack & Capabilities',
+        title: 'Keahlian Teknis',
+        subtitle:
+          'Kombinasi keahlian pengembangan web, dukungan infrastruktur IT, analisis data, dan penjaminan kualitas perangkat lunak.',
+        itemsCount: '{{count}} keahlian',
+      },
+      experience: {
+        eyebrow: '// Career Trajectory',
+        title: 'Pengalaman Kerja',
+        subtitle:
+          'Rekam jejak profesional dalam membangun sistem digital, menjaga keandalan infrastruktur, serta mengolah wawasan berbasis data.',
+        latest: 'Aktif / Terbaru',
+      },
+      projects: {
+        eyebrow: '// Selected Works',
+        title: 'Proyek Unggulan',
+        subtitle:
+          'Pilihan proyek nyata yang dirancang dengan arsitektur terstruktur, antarmuka responsif, dan keandalan terukur.',
+        viewDetail: 'Lihat Detail',
+        liveDemo: 'Lihat Web / Live Demo',
+        sourceCode: 'Source Code (GitHub)',
+        techStack: 'Tech Stack & Tools',
+        category: 'Kategori',
+        close: 'Tutup',
+        noProjects: 'Belum ada proyek yang dipublikasikan.',
+        demoUnavailable: 'Demo tidak tersedia',
+        repoPrivate: 'Repositori privat',
+      },
+      contact: {
+        eyebrow: '// Get In Touch',
+        title: 'Mari Terhubung',
+        subtitle:
+          'Terbuka untuk diskusi proyek pengembangan web, kolaborasi data & QA, maupun peluang kerja profesional.',
+        channelsTitle: 'Kanal Kontak Langsung',
+        clickToCopy: 'Klik untuk menyalin email',
+        copied: 'Email disalin!',
+        openProfile: 'Buka profil',
+        formTitle: 'Kirim Pesan Langsung',
+        formSubtitle: 'Pesan Anda akan langsung masuk ke kotak pesan dashboard admin.',
+        nameLabel: 'Nama Lengkap',
+        namePlaceholder: 'Masukkan nama Anda',
+        emailLabel: 'Alamat Email',
+        emailPlaceholder: 'nama@perusahaan.com',
+        messageLabel: 'Pesan',
+        messagePlaceholder: 'Ceritakan kebutuhan proyek, posisi, atau hal yang ingin didiskusikan...',
+        sendButton: 'Kirim Pesan',
+        sending: 'Mengirim...',
+        sentTitle: 'Pesan Terkirim!',
+        sentDesc: 'Terima kasih telah menghubungi. Pesan Anda telah tersimpan di inbox portofolio.',
+        sendAnother: 'Kirim Pesan Lain',
+        validationError: 'Harap lengkapi nama, email valid, dan isi pesan.',
+      },
+      footer: {
+        builtBy: 'Dirancang & dikembangkan oleh',
+        previewNote: 'Mode Preview Offline (LocalStorage)',
+        backendConnected: 'Terhubung ke Express API (driver: {{driver}})',
+        adminAccess: 'Admin CMS',
+        replayPreloader: 'Putar Ulang Boot Terminal',
+      },
+      admin: {
+        loginTitle: 'Admin CMS Login',
+        loginSubtitle: 'Masuk untuk mengelola konten portofolio ALFARIZA secara real-time.',
+        email: 'Email Admin',
+        password: 'Kata Sandi',
+        signIn: 'Masuk ke Dashboard',
+        demoHintTitle: 'Autentikasi Admin CMS (JWT)',
+        demoHintDesc:
+          'Autentikasi diverifikasi melalui /api/v1/admin/auth/login menggunakan password ter-hash (scrypt) pada mode lokal atau Supabase Auth.',
+        fillDemo: 'Isi Kredensial Demo',
+        invalidCredentials: 'Email atau kata sandi tidak valid.',
+        backToPortfolio: 'Kembali ke Portofolio',
+        dashboardTitle: 'ALFARIZA CMS Console',
+        logout: 'Keluar',
+        viewSite: 'Lihat Website',
+        resetSeed: 'Reset Data Awal',
+        savedToast: 'Perubahan berhasil disimpan & disinkronkan!',
+      },
+    },
+  },
+  en: {
+    translation: {
+      nav: {
+        home: 'Home',
+        about: 'About',
+        skills: 'Skill',
+        experience: 'Experience',
+        projects: 'Project',
+        contact: 'Contact',
+        menu: 'Menu',
+      },
+      preloader: {
+        skip: 'Skip',
+        initializing: 'Initializing core modules...',
+        bootComplete: 'SYSTEM READY // MOUNTING INTERFACE',
+      },
+      hero: {
+        sysStatus: 'SYS.ONLINE // PORTFOLIO v1.0',
+        scrollDown: 'Scroll down',
+        exploreProjects: 'Explore Projects',
+        contactMe: 'Contact Me',
+        hoverPause: 'Hover to pause marquee',
+      },
+      about: {
+        subheadline: '// Get to know me',
+        headlinePrefix: "Hello, I'm",
+        roleHighlightsTitle: 'Core Roles & Tech Stack',
+        downloadCv: 'Download CV',
+        downloadingCv: 'Downloading CV...',
+        cvReadyHint: 'PDF Document • Ready to Download',
+        formalPhotoLabel: 'Formal Portrait',
+      },
+      skills: {
+        eyebrow: '// Technical Stack & Capabilities',
+        title: 'Technical Skills',
+        subtitle:
+          'A multidisciplinary toolkit bridging modern web engineering, IT infrastructure support, data analytics, and quality assurance.',
+        itemsCount: '{{count}} skills',
+      },
+      experience: {
+        eyebrow: '// Career Trajectory',
+        title: 'Work Experience',
+        subtitle:
+          'Professional track record in shipping scalable web apps, maintaining reliable IT operations, and turning raw data into insights.',
+        latest: 'Current / Latest',
+      },
+      projects: {
+        eyebrow: '// Selected Works',
+        title: 'Featured Projects',
+        subtitle:
+          'Curated real-world engineering and analytics projects built with clean architecture and measurable reliability.',
+        viewDetail: 'View Detail',
+        liveDemo: 'Live Demo',
+        sourceCode: 'Source Code (GitHub)',
+        techStack: 'Tech Stack & Tools',
+        category: 'Category',
+        close: 'Close',
+        noProjects: 'No published projects yet.',
+        demoUnavailable: 'Demo unavailable',
+        repoPrivate: 'Private repository',
+      },
+      contact: {
+        eyebrow: '// Get In Touch',
+        title: "Let's Connect",
+        subtitle:
+          'Open to full-stack web engineering projects, data & QA collaborations, or full-time technical opportunities.',
+        channelsTitle: 'Direct Contact Channels',
+        clickToCopy: 'Click to copy email',
+        copied: 'Email copied!',
+        openProfile: 'Open profile',
+        formTitle: 'Send a Direct Message',
+        formSubtitle: 'Your message will be routed directly to the admin CMS inbox.',
+        nameLabel: 'Full Name',
+        namePlaceholder: 'Enter your name',
+        emailLabel: 'Email Address',
+        emailPlaceholder: 'name@company.com',
+        messageLabel: 'Message',
+        messagePlaceholder: 'Tell me about your project, role, or inquiry...',
+        sendButton: 'Send Message',
+        sending: 'Sending...',
+        sentTitle: 'Message Sent!',
+        sentDesc: 'Thank you for reaching out. Your message has been saved to the portfolio inbox.',
+        sendAnother: 'Send Another Message',
+        validationError: 'Please provide your name, a valid email, and a message.',
+      },
+      footer: {
+        builtBy: 'Designed & engineered by',
+        previewNote: 'Offline Preview Mode (LocalStorage)',
+        backendConnected: 'Connected to Express API (driver: {{driver}})',
+        adminAccess: 'Admin CMS',
+        replayPreloader: 'Replay Terminal Boot',
+      },
+      admin: {
+        loginTitle: 'Admin CMS Login',
+        loginSubtitle: 'Sign in to manage ALFARIZA portfolio content in real time.',
+        email: 'Admin Email',
+        password: 'Password',
+        signIn: 'Enter Dashboard',
+        demoHintTitle: 'Admin CMS Authentication (JWT)',
+        demoHintDesc:
+          'Credentials are verified via /api/v1/admin/auth/login using salted scrypt password hashing (local mode) or Supabase Auth.',
+        fillDemo: 'Auto-Fill Demo Credentials',
+        invalidCredentials: 'Invalid email or password.',
+        backToPortfolio: 'Back to Portfolio',
+        dashboardTitle: 'ALFARIZA CMS Console',
+        logout: 'Sign Out',
+        viewSite: 'View Live Site',
+        resetSeed: 'Reset Default Data',
+        savedToast: 'Changes saved & synced to portfolio!',
+      },
+    },
+  },
+};
+
+const savedLang = typeof window !== 'undefined' ? localStorage.getItem('alfariza_lang') : null;
+
+i18n.use(initReactI18next).init({
+  resources,
+  lng: savedLang === 'en' || savedLang === 'id' ? savedLang : 'id',
+  fallbackLng: 'id',
+  interpolation: {
+    escapeValue: false,
+  },
+});
+
+export default i18n;

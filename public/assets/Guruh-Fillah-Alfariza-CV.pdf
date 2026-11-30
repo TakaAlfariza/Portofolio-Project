@@ -1,0 +1,76 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 1453 >>
+stream
+BT
+/F1 18 Tf
+50 760 Td
+(GURUH FILLAH ALFARIZA) Tj
+/F1 11 Tf
+0 -24 Td
+(Web Developer | IT Support | Data Analyst | Quality Assurance) Tj
+0 -18 Td
+(Email: guruh.alfariza@gmail.com | GitHub: github.com/alfariza-dev) Tj
+0 -18 Td
+(------------------------------------------------------------------------) Tj
+0 -18 Td
+(PROFILE SUMMARY) Tj
+0 -18 Td
+(Multidisciplinary IT professional experienced in building modern web) Tj
+0 -18 Td
+(applications \(React, TypeScript, Node.js\), maintaining reliable IT) Tj
+0 -18 Td
+(infrastructure, analyzing data with SQL/Python/Power BI, and) Tj
+0 -18 Td
+(executing automated E2E QA testing.) Tj
+0 -18 Td
+(------------------------------------------------------------------------) Tj
+0 -18 Td
+(EXPERIENCE) Tj
+0 -18 Td
+(1. Full-Stack Web Developer & QA Lead - Nusantara Digital Systems \(2024-Now\)) Tj
+0 -18 Td
+(2. IT Support & Systems Analyst - PT Sentosa Teknologi Mandiri \(2022-2023\)) Tj
+0 -18 Td
+(3. Junior Data Analyst & QA Intern - Katalis Data Studio \(2021-2022\)) Tj
+0 -18 Td
+(------------------------------------------------------------------------) Tj
+0 -18 Td
+(TECHNICAL SKILLS) Tj
+0 -18 Td
+(Frontend: React 18+, TypeScript, Next.js, Tailwind CSS, Framer Motion) Tj
+0 -18 Td
+(Backend: Node.js, Express, PostgreSQL, Supabase RLS, REST API, JWT) Tj
+0 -18 Td
+(Data & QA: SQL, Python Pandas, Power BI, Playwright, Postman) Tj
+0 -18 Td
+(IT Infra: MikroTik LAN/VLAN, Linux/Windows Server, IT Asset Mgmt) Tj
+0 -18 Td
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001746 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1816
+%%EOF

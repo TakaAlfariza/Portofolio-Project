@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="600" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="55%" stop-color="#090d16"/>
+      <stop offset="100%" stop-color="#060911"/>
+    </linearGradient>
+    <radialGradient id="emeraldGlow" cx="0.78" cy="0.24" r="0.6">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="skyGlow" cx="0.2" cy="0.75" r="0.6">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="suitGrad" x1="300" y1="440" x2="300" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="skinGrad" x1="300" y1="185" x2="300" y2="415" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d6a580"/>
+      <stop offset="100%" stop-color="#b9835c"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(148,163,184,0.06)" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="600" height="800" fill="url(#bgGrad)"/>
+  <rect width="600" height="800" fill="url(#grid)"/>
+  <rect width="600" height="800" fill="url(#emeraldGlow)"/>
+  <rect width="600" height="800" fill="url(#skyGlow)"/>
+
+  <!-- Subtle architectural frame circles -->
+  <circle cx="300" cy="310" r="210" stroke="rgba(16,185,129,0.12)" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <circle cx="300" cy="310" r="168" stroke="rgba(56,189,248,0.12)" stroke-width="1"/>
+
+  <!-- Formal Shoulders & Tailored Blazer -->
+  <path d="M90 800 C95 620 140 505 225 468 L300 505 L375 468 C460 505 505 620 510 800 Z" fill="url(#suitGrad)" stroke="rgba(148,163,184,0.22)" stroke-width="1.5"/>
+  <!-- Inner Dress Shirt V -->
+  <path d="M238 468 L300 620 L362 468 L335 452 L265 452 Z" fill="#0b1322"/>
+  <path d="M250 470 L300 595 L350 470" stroke="rgba(56,189,248,0.25)" stroke-width="1.5" fill="none"/>
+  <!-- Lapels -->
+  <path d="M225 468 L266 565 L245 640 L205 540 Z" fill="#172234" stroke="rgba(148,163,184,0.15)" stroke-width="1"/>
+  <path d="M375 468 L334 565 L355 640 L395 540 Z" fill="#172234" stroke="rgba(148,163,184,0.15)" stroke-width="1"/>
+  <!-- Minimalist Tie / Accent -->
+  <path d="M292 478 L308 478 L313 585 L300 606 L287 585 Z" fill="#0f766e" opacity="0.85"/>
+
+  <!-- Neck & Collar -->
+  <path d="M265 390 L265 468 Q300 492 335 468 L335 390 Z" fill="#b47b54"/>
+  <path d="M258 446 L300 492 L264 495 Z" fill="#cbd5e1" opacity="0.9"/>
+  <path d="M342 446 L300 492 L336 495 Z" fill="#cbd5e1" opacity="0.9"/>
+
+  <!-- Ears -->
+  <ellipse cx="215" cy="306" rx="14" ry="25" fill="#b9835c"/>
+  <ellipse cx="385" cy="306" rx="14" ry="25" fill="#b9835c"/>
+
+  <!-- Head -->
+  <path d="M220 265 C220 202 380 202 380 265 L376 332 C372 382 336 416 300 416 C264 416 228 382 224 332 Z" fill="url(#skinGrad)"/>
+
+  <!-- Hair -->
+  <path d="M214 275 C208 205 245 162 302 162 C360 162 392 204 386 275 C382 246 372 224 352 214 C324 202 276 202 246 218 C228 228 218 248 214 275 Z" fill="#0f172a"/>
+  <path d="M236 204 C265 178 335 178 362 208" stroke="#334155" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+
+  <!-- Eyes & Brows -->
+  <path d="M248 272 Q265 265 282 271" stroke="#0f172a" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M318 271 Q335 265 352 272" stroke="#0f172a" stroke-width="4.5" stroke-linecap="round"/>
+  <ellipse cx="266" cy="292" rx="8" ry="6" fill="#0f172a"/>
+  <ellipse cx="334" cy="292" rx="8" ry="6" fill="#0f172a"/>
+  <circle cx="268" cy="290" r="2" fill="#f8fafc"/>
+  <circle cx="336" cy="290" r="2" fill="#f8fafc"/>
+
+  <!-- Nose & Warm Smile -->
+  <path d="M300 292 L296 326 Q300 331 306 328" stroke="#9b6643" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  <path d="M276 355 Q300 370 324 355" stroke="#7c472c" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+
+  <!-- Subtle Rim Light Highlight -->
+  <path d="M126 785 C135 628 175 520 226 472" stroke="#38bdf8" stroke-width="2" stroke-opacity="0.45" fill="none"/>
+  <path d="M474 785 C465 628 425 520 374 472" stroke="#10b981" stroke-width="2" stroke-opacity="0.45" fill="none"/>
+
+  <!-- Minimal Tech ID Overlay Badge at Bottom -->
+  <g transform="translate(155, 690)">
+    <rect width="290" height="58" rx="12" fill="rgba(9,13,22,0.82)" stroke="rgba(16,185,129,0.35)" stroke-width="1"/>
+    <circle cx="26" cy="29" r="5" fill="#10b981"/>
+    <text x="44" y="26" fill="#f8fafc" font-family="monospace" font-size="13" font-weight="700">ALFARIZA // ENG_PROFILE</text>
+    <text x="44" y="44" fill="#94a3b8" font-family="monospace" font-size="11">Upload Formal Photo via Admin CMS</text>
+  </g>
+</svg>
