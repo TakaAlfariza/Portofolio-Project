@@ -39,10 +39,8 @@ Personal IT & Software Engineering portfolio and integrated Admin CMS built with
 
 4. **Start development servers:**
    ```bash
-   # Terminal 1 — Backend API (http://localhost:4000)
    npm run dev:server
 
-   # Terminal 2 — Frontend Vite (http://localhost:5173)
    npm run dev
    ```
 
