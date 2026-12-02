@@ -3,12 +3,17 @@ import { Check, FileText, Plus, Save, Upload, X } from 'lucide-react';
 import { ROLE_BADGE_OPTIONS } from '../../data/seedPortfolio';
 import { usePortfolio } from '../../context/PortfolioContext';
 import { ResolvedImage } from '../common/ResolvedImage';
+import type { ConfirmRequest } from './ActionConfirmModal';
 
 interface ProfileMediaPanelProps {
   onNotify: (msg: string) => void;
+  onConfirmAction: (req: ConfirmRequest) => void;
 }
 
-export const ProfileMediaPanel: React.FC<ProfileMediaPanelProps> = ({ onNotify }) => {
+export const ProfileMediaPanel: React.FC<ProfileMediaPanelProps> = ({
+  onNotify,
+  onConfirmAction,
+}) => {
   const { portfolio, updateProfile, uploadProfileMedia } = usePortfolio();
   const { profile } = portfolio;
 
@@ -75,7 +80,7 @@ export const ProfileMediaPanel: React.FC<ProfileMediaPanelProps> = ({ onNotify }
     }
   };
 
-  const handleAddRoleOption = async () => {
+  const handleAddRoleOption = () => {
     const trimmed = newRoleInput.trim();
     if (!trimmed) return;
     if (roleOptions.some((r) => r.toLowerCase() === trimmed.toLowerCase())) {
@@ -88,81 +93,118 @@ export const ProfileMediaPanel: React.FC<ProfileMediaPanelProps> = ({ onNotify }
       ? profile.active_role_badges
       : [...profile.active_role_badges, trimmed];
 
-    try {
-      await updateProfile({
-        role_badge_options: nextOptions,
-        active_role_badges: nextActive,
-      });
-      setNewRoleInput('');
-      onNotify(`Role "${trimmed}" ditambahkan dan diaktifkan.`);
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Gagal menambahkan role baru.');
-    }
+    onConfirmAction({
+      title: 'Konfirmasi Tambah Role Utama',
+      description: `Apakah Anda yakin ingin menambahkan role "${trimmed}" ke daftar role utama?`,
+      confirmText: 'Ya, Tambahkan',
+      onConfirm: async () => {
+        try {
+          await updateProfile({
+            role_badge_options: nextOptions,
+            active_role_badges: nextActive,
+          });
+          setNewRoleInput('');
+          onNotify(`Role "${trimmed}" berhasil ditambahkan dan diaktifkan.`);
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Gagal menambahkan role baru.');
+        }
+      },
+    });
   };
 
-  const handleRemoveRoleOption = async (role: string) => {
+  const handleRemoveRoleOption = (role: string) => {
     if (roleOptions.length <= 1) {
       onNotify('Minimal harus menyisakan 1 pilihan role.');
       return;
     }
     const nextOptions = roleOptions.filter((r) => r !== role);
     const nextActive = profile.active_role_badges.filter((r) => r !== role);
-    try {
-      await updateProfile({
-        role_badge_options: nextOptions,
-        active_role_badges: nextActive,
-      });
-      onNotify(`Role "${role}" dihapus dari pilihan.`);
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Gagal menghapus role.');
-    }
+    onConfirmAction({
+      title: 'Hapus Pilihan Role?',
+      description: `Apakah Anda yakin ingin menghapus "${role}" dari daftar pilihan role?`,
+      confirmText: 'Ya, Hapus',
+      variant: 'rose',
+      onConfirm: async () => {
+        try {
+          await updateProfile({
+            role_badge_options: nextOptions,
+            active_role_badges: nextActive,
+          });
+          onNotify(`Role "${role}" berhasil dihapus dari pilihan.`);
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Gagal menghapus role.');
+        }
+      },
+    });
   };
 
-  const handleSaveText = async (e: React.FormEvent) => {
+  const handleSaveText = (e: React.FormEvent) => {
     e.preventDefault();
     const marqueeArray = marqueeText
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
-    try {
-      await updateProfile({
-        full_name: fullName.trim() || 'Guruh Fillah Alfariza',
-        hero_brand_name: brandName.trim() || 'ALFARIZA',
-        marquee_roles: marqueeArray.length > 0 ? marqueeArray : ['Web Developer'],
-        about_bio_id: bioId.trim(),
-        about_bio_en: bioEn.trim(),
-        available_label_id: availLabelId.trim() || 'Available for Work',
-        available_label_en: availLabelEn.trim() || 'Available for Work',
-        email: email.trim(),
-        github_url: githubUrl.trim(),
-        linkedin_url: linkedinUrl.trim(),
-        instagram_url: instagramUrl.trim(),
-      });
-      onNotify('Data profil & kontak berhasil disimpan.');
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Gagal menyimpan perubahan profil.');
-    }
+
+    onConfirmAction({
+      title: 'Konfirmasi Simpan Perubahan Profil',
+      description: 'Apakah Anda yakin ingin menyimpan perubahan pada data profil, bio, dan tautan kontak?',
+      confirmText: 'Ya, Simpan Perubahan',
+      onConfirm: async () => {
+        try {
+          await updateProfile({
+            full_name: fullName.trim() || 'Guruh Fillah Alfariza',
+            hero_brand_name: brandName.trim() || 'ALFARIZA',
+            marquee_roles: marqueeArray.length > 0 ? marqueeArray : ['Web Developer'],
+            about_bio_id: bioId.trim(),
+            about_bio_en: bioEn.trim(),
+            available_label_id: availLabelId.trim() || 'Available for Work',
+            available_label_en: availLabelEn.trim() || 'Available for Work',
+            email: email.trim(),
+            github_url: githubUrl.trim(),
+            linkedin_url: linkedinUrl.trim(),
+            instagram_url: instagramUrl.trim(),
+          });
+          onNotify('Data profil & kontak berhasil disimpan.');
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Gagal menyimpan perubahan profil.');
+        }
+      },
+    });
   };
 
-  const handleFileChange = async (
+  const handleFileChange = (
     target: 'casual_photo' | 'formal_photo' | 'cv_pdf',
     file?: File
   ) => {
     if (!file) return;
-    setUploadError('');
-    setUploadingTarget(target);
-    try {
-      await uploadProfileMedia(target, file);
-      onNotify(
-        target === 'cv_pdf'
-          ? `Dokumen CV "${file.name}" berhasil diunggah.`
-          : 'Gambar dikompresi ke .webp (max 1200px) & diperbarui.'
-      );
-    } catch (err) {
-      setUploadError(err instanceof Error ? err.message : 'Gagal mengunggah file.');
-    } finally {
-      setUploadingTarget(null);
-    }
+    const targetLabel =
+      target === 'cv_pdf'
+        ? `dokumen CV "${file.name}"`
+        : target === 'casual_photo'
+          ? `Foto Kasual Hero "${file.name}"`
+          : `Foto Formal About Me "${file.name}"`;
+
+    onConfirmAction({
+      title: 'Konfirmasi Unggah Berkas',
+      description: `Apakah Anda yakin ingin mengunggah dan mengganti ${targetLabel}?`,
+      confirmText: 'Ya, Unggah & Simpan',
+      onConfirm: async () => {
+        setUploadError('');
+        setUploadingTarget(target);
+        try {
+          await uploadProfileMedia(target, file);
+          onNotify(
+            target === 'cv_pdf'
+              ? `Dokumen CV "${file.name}" berhasil diunggah.`
+              : 'Gambar dikompresi ke .webp (max 1200px) & berhasil diperbarui.'
+          );
+        } catch (err) {
+          setUploadError(err instanceof Error ? err.message : 'Gagal mengunggah file.');
+        } finally {
+          setUploadingTarget(null);
+        }
+      },
+    });
   };
 
   return (
@@ -330,7 +372,11 @@ export const ProfileMediaPanel: React.FC<ProfileMediaPanelProps> = ({ onNotify }
                 type="file"
                 accept="image/*"
                 className="hidden"
-                onChange={(e) => handleFileChange('casual_photo', e.target.files?.[0])}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  handleFileChange('casual_photo', file);
+                }}
               />
             </label>
           </div>
@@ -355,7 +401,11 @@ export const ProfileMediaPanel: React.FC<ProfileMediaPanelProps> = ({ onNotify }
                 type="file"
                 accept="image/*"
                 className="hidden"
-                onChange={(e) => handleFileChange('formal_photo', e.target.files?.[0])}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  handleFileChange('formal_photo', file);
+                }}
               />
             </label>
           </div>
@@ -379,7 +429,11 @@ export const ProfileMediaPanel: React.FC<ProfileMediaPanelProps> = ({ onNotify }
                 type="file"
                 accept="application/pdf,.pdf"
                 className="hidden"
-                onChange={(e) => handleFileChange('cv_pdf', e.target.files?.[0])}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  handleFileChange('cv_pdf', file);
+                }}
               />
             </label>
           </div>

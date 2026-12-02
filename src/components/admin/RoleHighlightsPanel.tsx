@@ -3,13 +3,18 @@ import { Pencil, Plus, Trash2, X } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import type { AboutRoleHighlight } from '../../types/portfolio';
 import { renderDynamicIcon } from '../../utils/iconRegistry';
+import type { ConfirmRequest } from './ActionConfirmModal';
 import { IconPicker } from './IconPicker';
 
 interface RoleHighlightsPanelProps {
   onNotify: (msg: string) => void;
+  onConfirmAction: (req: ConfirmRequest) => void;
 }
 
-export const RoleHighlightsPanel: React.FC<RoleHighlightsPanelProps> = ({ onNotify }) => {
+export const RoleHighlightsPanel: React.FC<RoleHighlightsPanelProps> = ({
+  onNotify,
+  onConfirmAction,
+}) => {
   const { portfolio, createRoleHighlight, updateRoleHighlight, deleteRoleHighlight } =
     usePortfolio();
 
@@ -35,7 +40,7 @@ export const RoleHighlightsPanel: React.FC<RoleHighlightsPanelProps> = ({ onNoti
     setDisplayOrder(item.display_order);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!roleTitle.trim()) return;
     const tags = techTagsInput
@@ -43,28 +48,38 @@ export const RoleHighlightsPanel: React.FC<RoleHighlightsPanelProps> = ({ onNoti
       .map((s) => s.trim())
       .filter(Boolean);
 
-    try {
-      if (editingId) {
-        await updateRoleHighlight(editingId, {
-          role_title: roleTitle.trim(),
-          icon_name: iconName,
-          tech_tags: tags,
-          display_order: Number(displayOrder) || 0,
-        });
-        onNotify('Kotak role highlight diperbarui.');
-      } else {
-        await createRoleHighlight({
-          role_title: roleTitle.trim(),
-          icon_name: iconName,
-          tech_tags: tags,
-          display_order: Number(displayOrder) || portfolio.roleHighlights.length + 1,
-        });
-        onNotify('Kotak role highlight baru ditambahkan.');
-      }
-      resetForm();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Gagal menyimpan role highlight.');
-    }
+    const isEditing = Boolean(editingId);
+    onConfirmAction({
+      title: isEditing ? 'Konfirmasi Perubahan Role Highlight' : 'Konfirmasi Tambah Role Highlight',
+      description: isEditing
+        ? `Apakah Anda yakin ingin menyimpan perubahan pada "${roleTitle.trim()}"?`
+        : `Apakah Anda yakin ingin menambahkan kotak role baru "${roleTitle.trim()}"?`,
+      confirmText: isEditing ? 'Ya, Simpan Perubahan' : 'Ya, Tambahkan Data',
+      onConfirm: async () => {
+        try {
+          if (editingId) {
+            await updateRoleHighlight(editingId, {
+              role_title: roleTitle.trim(),
+              icon_name: iconName,
+              tech_tags: tags,
+              display_order: Number(displayOrder) || 0,
+            });
+            onNotify(`Kotak role "${roleTitle.trim()}" berhasil diubah.`);
+          } else {
+            await createRoleHighlight({
+              role_title: roleTitle.trim(),
+              icon_name: iconName,
+              tech_tags: tags,
+              display_order: Number(displayOrder) || portfolio.roleHighlights.length + 1,
+            });
+            onNotify(`Kotak role baru "${roleTitle.trim()}" berhasil ditambahkan.`);
+          }
+          resetForm();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Gagal menyimpan role highlight.');
+        }
+      },
+    });
   };
 
   return (
@@ -182,10 +197,18 @@ export const RoleHighlightsPanel: React.FC<RoleHighlightsPanelProps> = ({ onNoti
               </button>
               <button
                 type="button"
-                onClick={async () => {
-                  await deleteRoleHighlight(item.id);
-                  onNotify('Kotak role dihapus.');
-                }}
+                onClick={() =>
+                  onConfirmAction({
+                    title: 'Hapus Kotak Role?',
+                    description: `Apakah Anda yakin ingin menghapus kotak role "${item.role_title}"?`,
+                    confirmText: 'Ya, Hapus',
+                    variant: 'rose',
+                    onConfirm: async () => {
+                      await deleteRoleHighlight(item.id);
+                      onNotify(`Kotak role "${item.role_title}" berhasil dihapus.`);
+                    },
+                  })
+                }
                 className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
               >
                 <Trash2 className="h-3.5 w-3.5" />

@@ -40,21 +40,21 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
   };
 
   return (
-    <section id="about" className="relative py-20 sm:py-28">
+    <section id="about" className="relative py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
           transition={{ duration: 0.5 }}
-          className="relative overflow-hidden rounded-3xl border border-slate-800/90 bg-gradient-to-br from-[#0e1524] via-[#0c1220] to-[#0a0f1a] p-6 shadow-[0_20px_70px_rgba(0,0,0,0.45)] sm:p-10 lg:p-12"
+          className="relative overflow-hidden rounded-3xl border border-slate-800/90 bg-gradient-to-br from-[#0e1524] via-[#0c1220] to-[#0a0f1a] p-6 shadow-[0_20px_70px_rgba(0,0,0,0.45)] sm:p-8 lg:p-10"
         >
           {/* Subtle corner accent glow */}
           <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-emerald-500/10 blur-[90px]" />
           <div className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-sky-500/10 blur-[90px]" />
 
           {/* 2-Column Layout: Left Content, Right Formal Photo */}
-          <div className="relative grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          <div className="relative grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
             {/* Left Column */}
             <div className="space-y-6 lg:col-span-7">
               {/* Dynamic Role Badge */}
@@ -140,7 +140,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
           </div>
 
           {/* Bottom of Card: Download CV */}
-          <div className="relative mt-10 flex flex-col items-start justify-between gap-4 border-t border-slate-800/80 pt-7 sm:flex-row sm:items-center">
+          <div className="relative mt-8 flex flex-col items-start justify-between gap-4 border-t border-slate-800/80 pt-6 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3 text-sm text-slate-400">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-700/80 bg-slate-900 text-sky-400">
                 <FileText className="h-5 w-5" />

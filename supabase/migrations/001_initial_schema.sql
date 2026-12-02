@@ -63,12 +63,15 @@ CREATE TABLE IF NOT EXISTS public.skills (
 CREATE TABLE IF NOT EXISTS public.work_experiences (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     profile_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    experience_type VARCHAR(30) NOT NULL DEFAULT 'work',
     position_title VARCHAR(150) NOT NULL,
     company_name VARCHAR(150) NOT NULL,
     period_label_id VARCHAR(100) NOT NULL,
     period_label_en VARCHAR(100) NOT NULL,
     description_id TEXT NOT NULL,
     description_en TEXT NOT NULL,
+    role_points_id TEXT[] NOT NULL DEFAULT '{}',
+    role_points_en TEXT[] NOT NULL DEFAULT '{}',
     display_order INT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -80,12 +83,29 @@ CREATE TABLE IF NOT EXISTS public.projects (
     category_tag VARCHAR(80) NOT NULL,
     title VARCHAR(150) NOT NULL,
     cover_image_path TEXT NOT NULL,
+    gallery_images TEXT[] NOT NULL DEFAULT '{}',
     description_id TEXT NOT NULL,
     description_en TEXT NOT NULL,
     tech_stack TEXT[] NOT NULL DEFAULT '{}',
     live_demo_url VARCHAR(255),
     repo_url VARCHAR(255),
     is_published BOOLEAN NOT NULL DEFAULT TRUE,
+    display_order INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 7. CERTIFICATES (1:N from profiles)
+CREATE TABLE IF NOT EXISTS public.certificates (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    profile_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    title VARCHAR(180) NOT NULL,
+    issuer VARCHAR(150) NOT NULL,
+    issue_year VARCHAR(30) NOT NULL,
+    expiry_year VARCHAR(30) NOT NULL DEFAULT '',
+    score VARCHAR(50) NOT NULL DEFAULT '',
+    image_path TEXT NOT NULL DEFAULT '',
+    show_image BOOLEAN NOT NULL DEFAULT TRUE,
     display_order INT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -121,6 +141,11 @@ CREATE TRIGGER trg_projects_updated_at
     BEFORE UPDATE ON public.projects
     FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_certificates_updated_at ON public.certificates;
+CREATE TRIGGER trg_certificates_updated_at
+    BEFORE UPDATE ON public.certificates
+    FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
 -- ROW LEVEL SECURITY (RLS) POLICIES
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.about_role_highlights ENABLE ROW LEVEL SECURITY;
@@ -128,6 +153,7 @@ ALTER TABLE public.skill_categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.skills ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.work_experiences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.certificates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.contact_messages ENABLE ROW LEVEL SECURITY;
 
 -- Public Read Access
@@ -137,6 +163,7 @@ CREATE POLICY "Public read skill categories" ON public.skill_categories FOR SELE
 CREATE POLICY "Public read skills" ON public.skills FOR SELECT USING (true);
 CREATE POLICY "Public read experiences" ON public.work_experiences FOR SELECT USING (true);
 CREATE POLICY "Public read published projects" ON public.projects FOR SELECT USING (is_published = true);
+CREATE POLICY "Public read certificates" ON public.certificates FOR SELECT USING (true);
 
 -- Public Insert for Contact Messages
 CREATE POLICY "Public insert contact messages" ON public.contact_messages FOR INSERT WITH CHECK (true);
@@ -150,6 +177,7 @@ CREATE POLICY "Admin manage skills" ON public.skills FOR ALL USING (
 );
 CREATE POLICY "Admin manage experiences" ON public.work_experiences FOR ALL USING (auth.uid() = profile_id);
 CREATE POLICY "Admin manage projects" ON public.projects FOR ALL USING (auth.uid() = profile_id);
+CREATE POLICY "Admin manage certificates" ON public.certificates FOR ALL USING (auth.uid() = profile_id);
 CREATE POLICY "Admin manage messages" ON public.contact_messages FOR ALL USING (auth.uid() = profile_id);
 
 -- Storage bucket for portfolio assets (public read)
@@ -182,7 +210,8 @@ GRANT SELECT ON
     public.skill_categories,
     public.skills,
     public.work_experiences,
-    public.projects
+    public.projects,
+    public.certificates
 TO anon, authenticated;
 
 GRANT INSERT ON public.contact_messages TO anon, authenticated;
@@ -194,6 +223,7 @@ GRANT ALL ON
     public.skills,
     public.work_experiences,
     public.projects,
+    public.certificates,
     public.contact_messages
 TO authenticated, service_role;
 

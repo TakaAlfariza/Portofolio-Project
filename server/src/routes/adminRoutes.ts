@@ -1,9 +1,10 @@
 import crypto from 'node:crypto';
+import path from 'node:path';
 import { Router } from 'express';
 import { z } from 'zod';
 import { createRequireAdminAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
-import { uploadSingleFile } from '../middleware/upload.js';
+import { uploadProjectFiles, uploadSingleFile } from '../middleware/upload.js';
 import type { PortfolioRepository } from '../repositories/types.js';
 import {
   HttpError,
@@ -54,12 +55,15 @@ const skillCategorySchema = z.object({
 });
 
 const experienceSchema = z.object({
+  experience_type: z.enum(['work', 'organization']).default('work'),
   position_title: z.string().trim().min(1).max(150),
   company_name: z.string().trim().min(1).max(150),
   period_label_id: z.string().trim().min(1).max(100),
   period_label_en: z.string().trim().min(1).max(100),
   description_id: z.string().trim().min(1),
   description_en: z.string().trim().min(1),
+  role_points_id: z.array(z.string().trim().min(1)).default([]),
+  role_points_en: z.array(z.string().trim().min(1)).default([]),
   display_order: z.coerce.number().int().min(0).default(0),
 });
 
@@ -101,6 +105,29 @@ function parseBooleanField(raw: unknown, defaultVal = true): boolean {
     if (raw.toLowerCase() === 'false') return false;
   }
   return defaultVal;
+}
+
+function isPdfFileUpload(file: Express.Multer.File): boolean {
+  return (
+    file.mimetype.toLowerCase() === 'application/pdf' ||
+    file.originalname.toLowerCase().endsWith('.pdf')
+  );
+}
+
+async function processAndStoreVisualAsset(
+  repo: PortfolioRepository,
+  folder: string,
+  prefix: string,
+  file: Express.Multer.File
+): Promise<string> {
+  if (isPdfFileUpload(file)) {
+    const validatedPdf = validatePdfBuffer(file.buffer, file.mimetype, file.originalname);
+    const filename = `${prefix}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.pdf`;
+    return repo.uploadStorageFile(folder, filename, validatedPdf.buffer, validatedPdf.contentType);
+  }
+  const processed = await processImageToWebp(file.buffer, file.mimetype, 1200);
+  const filename = `${prefix}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.webp`;
+  return repo.uploadStorageFile(folder, filename, processed.buffer, processed.contentType);
 }
 
 export function createAdminRouter(repo: PortfolioRepository): Router {
@@ -161,7 +188,10 @@ export function createAdminRouter(repo: PortfolioRepository): Router {
 
       if (target === 'cv_pdf') {
         const validatedPdf = validatePdfBuffer(file.buffer, file.mimetype, file.originalname);
-        const filename = `cv-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.pdf`;
+        const originalName = path.basename(file.originalname || 'Guruh-Fillah-Alfariza-CV.pdf');
+        const safeBase = originalName.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const safeWithExt = safeBase.toLowerCase().endsWith('.pdf') ? safeBase : `${safeBase}.pdf`;
+        const filename = `${Date.now()}-${safeWithExt}`;
         const uploadedUrl = await repo.uploadStorageFile(
           'documents',
           filename,
@@ -172,7 +202,7 @@ export function createAdminRouter(repo: PortfolioRepository): Router {
 
         const updated = await repo.updateProfile({
           cv_file_path: uploadedUrl,
-          cv_file_name: file.originalname || 'Guruh-Fillah-Alfariza-CV.pdf',
+          cv_file_name: originalName,
         });
 
         res.json({
@@ -294,10 +324,10 @@ export function createAdminRouter(repo: PortfolioRepository): Router {
     })
   );
 
-  // Featured Projects CRUD (supports direct multipart cover upload -> WebP <= 1200px)
+  // Featured Projects CRUD (supports direct multipart cover + gallery slider images -> WebP <= 1200px)
   router.post(
     '/projects',
-    uploadSingleFile.single('cover'),
+    uploadProjectFiles,
     asyncHandler(async (req, res) => {
       const projectBodySchema = z.object({
         category_tag: z.string().trim().min(1).max(80),
@@ -313,16 +343,13 @@ export function createAdminRouter(repo: PortfolioRepository): Router {
       const techStack = parseStringArrayField(req.body?.tech_stack);
       const isPublished = parseBooleanField(req.body?.is_published, true);
 
+      const filesMap = (req.files || {}) as Record<string, Express.Multer.File[]>;
+      const coverFile = filesMap.cover?.[0];
+      const galleryFiles = filesMap.gallery || [];
+
       let coverImagePath = '/assets/project-ecommerce.jpg';
-      if (req.file) {
-        const processed = await processImageToWebp(req.file.buffer, req.file.mimetype, 1200);
-        const filename = `project-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.webp`;
-        coverImagePath = await repo.uploadStorageFile(
-          'projects',
-          filename,
-          processed.buffer,
-          processed.contentType
-        );
+      if (coverFile) {
+        coverImagePath = await processAndStoreVisualAsset(repo, 'projects', 'project', coverFile);
       } else if (
         typeof req.body?.fallback_cover_path === 'string' &&
         req.body.fallback_cover_path.startsWith('/assets/')
@@ -330,9 +357,16 @@ export function createAdminRouter(repo: PortfolioRepository): Router {
         coverImagePath = req.body.fallback_cover_path;
       }
 
+      const galleryImages: string[] = [];
+      for (const gf of galleryFiles) {
+        const url = await processAndStoreVisualAsset(repo, 'projects', 'project-gallery', gf);
+        galleryImages.push(url);
+      }
+
       const created = await repo.createProject({
         ...validated,
         cover_image_path: coverImagePath,
+        gallery_images: galleryImages,
         tech_stack: techStack,
         is_published: isPublished,
       });
@@ -343,7 +377,7 @@ export function createAdminRouter(repo: PortfolioRepository): Router {
 
   router.put(
     '/projects/:id',
-    uploadSingleFile.single('cover'),
+    uploadProjectFiles,
     asyncHandler(async (req, res) => {
       const existing = await repo.getProjectById(req.params.id);
       if (!existing) {
@@ -370,17 +404,44 @@ export function createAdminRouter(repo: PortfolioRepository): Router {
         patch.is_published = parseBooleanField(req.body.is_published, existing.is_published);
       }
 
-      if (req.file) {
-        const processed = await processImageToWebp(req.file.buffer, req.file.mimetype, 1200);
-        const filename = `project-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.webp`;
-        const uploadedCover = await repo.uploadStorageFile(
+      const filesMap = (req.files || {}) as Record<string, Express.Multer.File[]>;
+      const coverFile = filesMap.cover?.[0];
+      const galleryFiles = filesMap.gallery || [];
+
+      if (coverFile) {
+        const uploadedCover = await processAndStoreVisualAsset(
+          repo,
           'projects',
-          filename,
-          processed.buffer,
-          processed.contentType
+          'project',
+          coverFile
         );
         await repo.deleteStorageFileIfManaged(existing.cover_image_path);
         patch.cover_image_path = uploadedCover;
+      }
+
+      const hasGalleryUpdate =
+        req.body?.existing_gallery_images !== undefined || galleryFiles.length > 0;
+      if (hasGalleryUpdate) {
+        const prevGallery = Array.isArray(existing.gallery_images) ? existing.gallery_images : [];
+        const keptGallery =
+          req.body?.existing_gallery_images !== undefined
+            ? parseStringArrayField(req.body.existing_gallery_images)
+            : [...prevGallery];
+
+        // Remove orphaned gallery files that admin removed
+        for (const oldImg of prevGallery) {
+          if (!keptGallery.includes(oldImg)) {
+            await repo.deleteStorageFileIfManaged(oldImg);
+          }
+        }
+
+        const newGalleryUrls: string[] = [];
+        for (const gf of galleryFiles) {
+          const url = await processAndStoreVisualAsset(repo, 'projects', 'project-gallery', gf);
+          newGalleryUrls.push(url);
+        }
+
+        patch.gallery_images = [...keptGallery, ...newGalleryUrls];
       }
 
       const updated = await repo.updateProject(req.params.id, patch);
@@ -393,6 +454,96 @@ export function createAdminRouter(repo: PortfolioRepository): Router {
     asyncHandler(async (req, res) => {
       const removed = await repo.deleteProject(req.params.id);
       await repo.deleteStorageFileIfManaged(removed.cover_image_path);
+      if (Array.isArray(removed.gallery_images)) {
+        for (const imgUrl of removed.gallery_images) {
+          await repo.deleteStorageFileIfManaged(imgUrl);
+        }
+      }
+      res.json({ deleted: true, id: req.params.id });
+    })
+  );
+
+  // Certificates CRUD (supports optional image upload -> WebP <= 1200px & show_image toggle)
+  router.post(
+    '/certificates',
+    uploadSingleFile.single('image'),
+    asyncHandler(async (req, res) => {
+      const certBodySchema = z.object({
+        title: z.string().trim().min(1).max(180),
+        issuer: z.string().trim().min(1).max(150),
+        issue_year: z.string().trim().min(1).max(30),
+        expiry_year: z.string().trim().max(30).optional().default(''),
+        score: z.string().trim().max(50).optional().default(''),
+        display_order: z.coerce.number().int().min(0).optional().default(0),
+      });
+
+      const validated = certBodySchema.parse(req.body);
+      const showImage = parseBooleanField(req.body?.show_image, true);
+
+      let imagePath = '';
+      if (req.file) {
+        imagePath = await processAndStoreVisualAsset(repo, 'certificates', 'cert', req.file);
+      }
+
+      const created = await repo.createCertificate({
+        ...validated,
+        image_path: imagePath,
+        show_image: showImage,
+      });
+
+      res.status(201).json({ certificate: created });
+    })
+  );
+
+  router.put(
+    '/certificates/:id',
+    uploadSingleFile.single('image'),
+    asyncHandler(async (req, res) => {
+      const existing = await repo.getCertificateById(req.params.id);
+      if (!existing) {
+        throw new HttpError(404, 'Certificate not found.');
+      }
+
+      const certPatchSchema = z.object({
+        title: z.string().trim().min(1).max(180).optional(),
+        issuer: z.string().trim().min(1).max(150).optional(),
+        issue_year: z.string().trim().min(1).max(30).optional(),
+        expiry_year: z.string().trim().max(30).optional(),
+        score: z.string().trim().max(50).optional(),
+        display_order: z.coerce.number().int().min(0).optional(),
+      });
+
+      const validated = certPatchSchema.parse(req.body);
+      const patch: Record<string, unknown> = { ...validated };
+
+      if (req.body?.show_image !== undefined) {
+        patch.show_image = parseBooleanField(req.body.show_image, existing.show_image);
+      }
+
+      if (req.file) {
+        const uploadedUrl = await processAndStoreVisualAsset(
+          repo,
+          'certificates',
+          'cert',
+          req.file
+        );
+        await repo.deleteStorageFileIfManaged(existing.image_path);
+        patch.image_path = uploadedUrl;
+      } else if (parseBooleanField(req.body?.remove_image, false)) {
+        await repo.deleteStorageFileIfManaged(existing.image_path);
+        patch.image_path = '';
+      }
+
+      const updated = await repo.updateCertificate(req.params.id, patch);
+      res.json({ certificate: updated });
+    })
+  );
+
+  router.delete(
+    '/certificates/:id',
+    asyncHandler(async (req, res) => {
+      const removed = await repo.deleteCertificate(req.params.id);
+      await repo.deleteStorageFileIfManaged(removed.image_path);
       res.json({ deleted: true, id: req.params.id });
     })
   );

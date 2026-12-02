@@ -12,6 +12,9 @@ interface HeroSectionProps {
 export const HeroSection: React.FC<HeroSectionProps> = ({ profile }) => {
   const { t } = useTranslation();
 
+  const brandText = (profile.hero_brand_name || 'ALFARIZA').trim();
+  const brandChars = Array.from(brandText);
+
   const marqueeItems =
     profile.marquee_roles.length > 0
       ? profile.marquee_roles
@@ -48,29 +51,65 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ profile }) => {
         </motion.div>
       </div>
 
-      {/* Center Stage: Giant Tilted "ALFARIZA" + Overlapping Casual Photo */}
+      {/* Center Stage: Giant Tilted Animated IT "ALFARIZA" + Overlapping Casual Photo */}
       <div className="relative z-10 my-auto flex w-full flex-col items-center justify-center py-6 sm:py-8">
         <div className="relative flex min-h-[280px] w-full items-center justify-center sm:min-h-[360px] lg:min-h-[430px]">
-          {/* Giant Diagonal Brand Typography (Behind Portrait) */}
+          {/* Giant Diagonal Brand Typography with IT Cyber Animation (Behind Portrait, z-10) */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, rotate: -7 }}
+            initial={{ opacity: 0, scale: 0.94, rotate: -7 }}
             animate={{ opacity: 1, scale: 1, rotate: -7 }}
             transition={{ duration: 0.7, ease: 'easeOut' }}
             className="pointer-events-none absolute inset-0 z-10 flex select-none items-center justify-center"
           >
-            <h1 className="hero-display-text whitespace-nowrap font-display text-[17.5vw] font-bold uppercase leading-[0.88] tracking-[-0.05em] sm:text-[16.2vw] lg:text-[15vw]">
-              {profile.hero_brand_name || 'ALFARIZA'}
-            </h1>
+            <div className="relative flex items-center justify-center">
+              {/* Subtle IT Cyber Scanline Beam across Brand Layer */}
+              <div
+                aria-hidden="true"
+                className="hero-scanline absolute inset-x-[-6%] top-1/2 h-[2px] bg-gradient-to-r from-transparent via-emerald-400/50 to-transparent blur-[1px]"
+              />
+
+              {/* Animated Per-Letter IT Reveal + Holographic Shimmer */}
+              <h1
+                aria-label={brandText}
+                className="flex items-center whitespace-nowrap font-display text-[17.5vw] font-bold uppercase leading-[0.88] tracking-[-0.05em] sm:text-[16.2vw] lg:text-[15vw]"
+              >
+                {brandChars.map((char, idx) => (
+                  <motion.span
+                    key={`${idx}-${char}`}
+                    initial={{ opacity: 0, y: 26, filter: 'blur(6px)' }}
+                    animate={{
+                      opacity: 1,
+                      y: [0, -4, 0],
+                      filter: 'blur(0px)',
+                    }}
+                    transition={{
+                      opacity: { duration: 0.45, delay: 0.08 + idx * 0.055 },
+                      filter: { duration: 0.45, delay: 0.08 + idx * 0.055 },
+                      y: {
+                        duration: 3.4,
+                        repeat: Infinity,
+                        repeatType: 'mirror',
+                        ease: 'easeInOut',
+                        delay: 0.6 + idx * 0.14,
+                      },
+                    }}
+                    className="hero-display-text inline-block"
+                  >
+                    {char === ' ' ? '\u00A0' : char}
+                  </motion.span>
+                ))}
+              </h1>
+            </div>
           </motion.div>
 
-          {/* Casual Profile Photo Overlapping in Front (Positioned Slightly Upwards) */}
+          {/* Casual Profile Photo Overlapping in Front (Crisp & Undisturbed at z-20) */}
           <motion.div
             initial={{ opacity: 0, y: 24, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.65, delay: 0.15, ease: 'easeOut' }}
             className="relative z-20 -translate-y-4 sm:-translate-y-6 md:-translate-y-8"
           >
-            <div className="group relative w-40 overflow-hidden rounded-3xl border border-slate-700/70 bg-slate-900/90 shadow-[0_25px_70px_rgba(0,0,0,0.75)] sm:w-52 md:w-60 lg:w-[270px]">
+            <div className="group relative w-40 overflow-hidden rounded-3xl border border-slate-700/70 bg-slate-900/90 shadow-[0_25px_70px_rgba(0,0,0,0.82)] sm:w-52 md:w-60 lg:w-[270px]">
               <div className="aspect-[3/4] w-full overflow-hidden">
                 <ResolvedImage
                   srcPath={profile.casual_photo_path}

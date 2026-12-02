@@ -4,9 +4,10 @@ import {
   SEED_CONTACT_MESSAGES,
   SEED_PORTFOLIO_DATA,
 } from '../data/seedPortfolio';
-import { ApiError, apiClient, mapBackendPortfolio } from '../services/apiClient';
+import { ApiError, apiClient, getApiBase, mapBackendPortfolio } from '../services/apiClient';
 import type {
   AboutRoleHighlight,
+  Certificate,
   ContactMessage,
   PortfolioData,
   Profile,
@@ -29,6 +30,19 @@ function loadCachedPortfolio(): PortfolioData {
     const parsed = JSON.parse(raw) as PortfolioData;
     if (!Array.isArray(parsed.profile?.role_badge_options)) {
       parsed.profile.role_badge_options = [...SEED_PORTFOLIO_DATA.profile.role_badge_options];
+    }
+    parsed.experiences = (parsed.experiences || []).map((exp) => ({
+      ...exp,
+      experience_type: exp.experience_type === 'organization' ? 'organization' : 'work',
+      role_points_id: Array.isArray(exp.role_points_id) ? exp.role_points_id : [],
+      role_points_en: Array.isArray(exp.role_points_en) ? exp.role_points_en : [],
+    }));
+    parsed.projects = (parsed.projects || []).map((proj) => ({
+      ...proj,
+      gallery_images: Array.isArray(proj.gallery_images) ? proj.gallery_images : [],
+    }));
+    if (!Array.isArray(parsed.certificates)) {
+      parsed.certificates = SEED_PORTFOLIO_DATA.certificates;
     }
     return parsed;
   } catch {
@@ -56,6 +70,17 @@ async function cleanupIfIdbAsset(path: string | undefined): Promise<void> {
   if (path && path.startsWith('idb://')) {
     await deleteMediaAsset(path.replace('idb://', '')).catch(() => undefined);
   }
+}
+
+async function saveVisualOrPdfToIdb(file: File, prefix: string): Promise<string> {
+  const isPdf =
+    file.type.toLowerCase() === 'application/pdf' ||
+    file.name.toLowerCase().endsWith('.pdf');
+  const dataUrl = isPdf
+    ? await readPdfAsDataUrl(file)
+    : await compressImageToWebp(file, 1200, 0.85);
+  const uniqueKey = `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  return saveMediaAsset(uniqueKey, dataUrl);
 }
 
 interface PortfolioContextValue {
@@ -91,16 +116,30 @@ interface PortfolioContextValue {
   updateExperience: (id: string, patch: Partial<WorkExperience>) => Promise<void>;
   deleteExperience: (id: string) => Promise<void>;
   createProject: (
-    payload: Omit<Project, 'id' | 'profile_id' | 'created_at' | 'updated_at' | 'cover_image_path'> & {
+    payload: Omit<
+      Project,
+      'id' | 'profile_id' | 'created_at' | 'updated_at' | 'cover_image_path' | 'gallery_images'
+    > & {
       coverFile?: File;
       fallbackCoverPath?: string;
+      galleryFiles?: File[];
     }
   ) => Promise<void>;
   updateProject: (
     id: string,
-    patch: Partial<Project> & { coverFile?: File }
+    patch: Partial<Project> & { coverFile?: File; galleryFiles?: File[] }
   ) => Promise<void>;
   deleteProject: (id: string) => Promise<void>;
+  createCertificate: (
+    payload: Omit<Certificate, 'id' | 'profile_id' | 'created_at' | 'updated_at' | 'image_path'> & {
+      imageFile?: File;
+    }
+  ) => Promise<void>;
+  updateCertificate: (
+    id: string,
+    patch: Partial<Certificate> & { imageFile?: File; removeImage?: boolean }
+  ) => Promise<void>;
+  deleteCertificate: (id: string) => Promise<void>;
   submitContactMessage: (payload: {
     sender_name: string;
     sender_email: string;
@@ -284,18 +323,67 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   );
 
   const downloadCv = useCallback(async () => {
-    const url = await resolveMediaUrl(
-      portfolio.profile.cv_file_path,
-      '/assets/Guruh-Fillah-Alfariza-CV.pdf'
-    );
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = portfolio.profile.cv_file_name || 'Guruh-Fillah-Alfariza-CV.pdf';
-    link.target = '_blank';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }, [portfolio.profile.cv_file_name, portfolio.profile.cv_file_path]);
+    const fileName = portfolio.profile.cv_file_name?.trim() || 'Guruh-Fillah-Alfariza-CV.pdf';
+    const cvPath = portfolio.profile.cv_file_path;
+
+    const triggerBlobDownload = (blob: Blob) => {
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+    };
+
+    try {
+      // When backend is online and CV is stored on local/Supabase server storage, stream via /api/v1/cv/download
+      if (backendOnline && cvPath && !cvPath.startsWith('idb://')) {
+        const apiUrl = `${getApiBase()}/api/v1/cv/download`;
+        const res = await fetch(apiUrl);
+        if (res.ok) {
+          const blob = await res.blob();
+          triggerBlobDownload(blob);
+          return;
+        }
+      }
+
+      // Fallback: resolve local/IDB/asset URL and fetch as Blob so `download` attribute always honors exact filename
+      const url = await resolveMediaUrl(cvPath, '/assets/Guruh-Fillah-Alfariza-CV.pdf');
+      if (url.startsWith('data:') || url.startsWith('blob:')) {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        return;
+      }
+
+      const res = await fetch(url);
+      if (res.ok) {
+        const blob = await res.blob();
+        triggerBlobDownload(blob);
+        return;
+      }
+
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch {
+      const url = await resolveMediaUrl(cvPath, '/assets/Guruh-Fillah-Alfariza-CV.pdf');
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  }, [backendOnline, portfolio.profile.cv_file_name, portfolio.profile.cv_file_path]);
 
   const createRoleHighlight = useCallback(
     async (payload: Omit<AboutRoleHighlight, 'id' | 'profile_id' | 'created_at'>) => {
@@ -566,8 +654,8 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     async (
       payload: Omit<
         Project,
-        'id' | 'profile_id' | 'created_at' | 'updated_at' | 'cover_image_path'
-      > & { coverFile?: File; fallbackCoverPath?: string }
+        'id' | 'profile_id' | 'created_at' | 'updated_at' | 'cover_image_path' | 'gallery_images'
+      > & { coverFile?: File; fallbackCoverPath?: string; galleryFiles?: File[] }
     ) => {
       if (backendOnline && authToken && authToken !== 'offline-preview-token') {
         try {
@@ -584,11 +672,17 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         }
       }
 
-      const { coverFile, fallbackCoverPath, ...rest } = payload;
+      const { coverFile, fallbackCoverPath, galleryFiles, ...rest } = payload;
       let coverPath = fallbackCoverPath || '/assets/project-ecommerce.jpg';
       if (coverFile) {
-        const webpDataUrl = await compressImageToWebp(coverFile, 1200, 0.85);
-        coverPath = await saveMediaAsset(`project_${Date.now()}`, webpDataUrl);
+        coverPath = await saveVisualOrPdfToIdb(coverFile, 'project');
+      }
+
+      const galleryPaths: string[] = [];
+      if (galleryFiles && galleryFiles.length > 0) {
+        for (const gf of galleryFiles) {
+          galleryPaths.push(await saveVisualOrPdfToIdb(gf, 'project_gal'));
+        }
       }
 
       const now = new Date().toISOString();
@@ -597,6 +691,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         id: generateId('proj'),
         profile_id: DEFAULT_PROFILE_ID,
         cover_image_path: coverPath,
+        gallery_images: galleryPaths,
         created_at: now,
         updated_at: now,
       };
@@ -611,7 +706,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   );
 
   const updateProject = useCallback(
-    async (id: string, patch: Partial<Project> & { coverFile?: File }) => {
+    async (id: string, patch: Partial<Project> & { coverFile?: File; galleryFiles?: File[] }) => {
       if (backendOnline && authToken && authToken !== 'offline-preview-token') {
         try {
           const { project } = await apiClient.updateProject(authToken, id, patch);
@@ -627,13 +722,28 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         }
       }
 
-      const { coverFile, ...rest } = patch;
+      const { coverFile, galleryFiles, ...rest } = patch;
       let nextCoverPath = rest.cover_image_path;
       const existing = portfolio.projects.find((p) => p.id === id);
       if (coverFile) {
-        const webpDataUrl = await compressImageToWebp(coverFile, 1200, 0.85);
-        nextCoverPath = await saveMediaAsset(`project_${Date.now()}`, webpDataUrl);
+        nextCoverPath = await saveVisualOrPdfToIdb(coverFile, 'project');
         await cleanupIfIdbAsset(existing?.cover_image_path);
+      }
+
+      let nextGallery = rest.gallery_images ?? existing?.gallery_images ?? [];
+      if (existing?.gallery_images && rest.gallery_images) {
+        for (const oldImg of existing.gallery_images) {
+          if (!rest.gallery_images.includes(oldImg)) {
+            await cleanupIfIdbAsset(oldImg);
+          }
+        }
+      }
+      if (galleryFiles && galleryFiles.length > 0) {
+        const added: string[] = [];
+        for (const gf of galleryFiles) {
+          added.push(await saveVisualOrPdfToIdb(gf, 'project_gal'));
+        }
+        nextGallery = [...nextGallery, ...added];
       }
 
       persistLocalPortfolio({
@@ -644,6 +754,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               ? {
                   ...proj,
                   ...rest,
+                  gallery_images: nextGallery,
                   ...(nextCoverPath ? { cover_image_path: nextCoverPath } : {}),
                   updated_at: new Date().toISOString(),
                 }
@@ -672,9 +783,135 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
       const target = portfolio.projects.find((p) => p.id === id);
       await cleanupIfIdbAsset(target?.cover_image_path);
+      if (target?.gallery_images) {
+        for (const img of target.gallery_images) {
+          await cleanupIfIdbAsset(img);
+        }
+      }
       persistLocalPortfolio({
         ...portfolio,
         projects: portfolio.projects.filter((p) => p.id !== id),
+      });
+    },
+    [authToken, backendOnline, handleApiError, persistLocalPortfolio, portfolio]
+  );
+
+  const createCertificate = useCallback(
+    async (
+      payload: Omit<Certificate, 'id' | 'profile_id' | 'created_at' | 'updated_at' | 'image_path'> & {
+        imageFile?: File;
+      }
+    ) => {
+      if (backendOnline && authToken && authToken !== 'offline-preview-token') {
+        try {
+          const { certificate } = await apiClient.createCertificate(authToken, payload);
+          persistLocalPortfolio({
+            ...portfolio,
+            certificates: [...portfolio.certificates, certificate].sort(
+              (a, b) => a.display_order - b.display_order
+            ),
+          });
+          return;
+        } catch (err) {
+          handleApiError(err);
+        }
+      }
+
+      const { imageFile, ...rest } = payload;
+      let imagePath = '';
+      if (imageFile) {
+        imagePath = await saveVisualOrPdfToIdb(imageFile, 'cert');
+      }
+
+      const now = new Date().toISOString();
+      const newCert: Certificate = {
+        ...rest,
+        id: generateId('cert'),
+        profile_id: DEFAULT_PROFILE_ID,
+        image_path: imagePath,
+        created_at: now,
+        updated_at: now,
+      };
+      persistLocalPortfolio({
+        ...portfolio,
+        certificates: [...portfolio.certificates, newCert].sort(
+          (a, b) => a.display_order - b.display_order
+        ),
+      });
+    },
+    [authToken, backendOnline, handleApiError, persistLocalPortfolio, portfolio]
+  );
+
+  const updateCertificate = useCallback(
+    async (
+      id: string,
+      patch: Partial<Certificate> & { imageFile?: File; removeImage?: boolean }
+    ) => {
+      if (backendOnline && authToken && authToken !== 'offline-preview-token') {
+        try {
+          const { certificate } = await apiClient.updateCertificate(authToken, id, patch);
+          persistLocalPortfolio({
+            ...portfolio,
+            certificates: portfolio.certificates
+              .map((c) => (c.id === id ? certificate : c))
+              .sort((a, b) => a.display_order - b.display_order),
+          });
+          return;
+        } catch (err) {
+          handleApiError(err);
+        }
+      }
+
+      const { imageFile, removeImage, ...rest } = patch;
+      const existing = portfolio.certificates.find((c) => c.id === id);
+      let nextImagePath = existing?.image_path || '';
+      if (imageFile) {
+        nextImagePath = await saveVisualOrPdfToIdb(imageFile, 'cert');
+        await cleanupIfIdbAsset(existing?.image_path);
+      } else if (removeImage) {
+        await cleanupIfIdbAsset(existing?.image_path);
+        nextImagePath = '';
+      }
+
+      persistLocalPortfolio({
+        ...portfolio,
+        certificates: portfolio.certificates
+          .map((cert) =>
+            cert.id === id
+              ? {
+                  ...cert,
+                  ...rest,
+                  image_path: nextImagePath,
+                  updated_at: new Date().toISOString(),
+                }
+              : cert
+          )
+          .sort((a, b) => a.display_order - b.display_order),
+      });
+    },
+    [authToken, backendOnline, handleApiError, persistLocalPortfolio, portfolio]
+  );
+
+  const deleteCertificate = useCallback(
+    async (id: string) => {
+      if (backendOnline && authToken && authToken !== 'offline-preview-token') {
+        try {
+          await apiClient.deleteCertificate(authToken, id);
+          persistLocalPortfolio({
+            ...portfolio,
+            certificates: portfolio.certificates.filter((c) => c.id !== id),
+          });
+          return;
+        } catch (err) {
+          handleApiError(err);
+        }
+      }
+
+      const target = portfolio.certificates.find((c) => c.id === id);
+      await cleanupIfIdbAsset(target?.image_path);
+      persistLocalPortfolio({
+        ...portfolio,
+        certificates: portfolio.certificates.filter((c) => c.id !== id),
       });
     },
     [authToken, backendOnline, handleApiError, persistLocalPortfolio, portfolio]
@@ -778,6 +1015,9 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       createProject,
       updateProject,
       deleteProject,
+      createCertificate,
+      updateCertificate,
+      deleteCertificate,
       submitContactMessage,
       markMessageRead,
       deleteMessage,
@@ -807,6 +1047,9 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       createProject,
       updateProject,
       deleteProject,
+      createCertificate,
+      updateCertificate,
+      deleteCertificate,
       submitContactMessage,
       markMessageRead,
       deleteMessage,

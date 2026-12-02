@@ -22,3 +22,8 @@ export const uploadSingleFile = multer({
     cb(null, true);
   },
 });
+
+export const uploadProjectFiles = uploadSingleFile.fields([
+  { name: 'cover', maxCount: 1 },
+  { name: 'gallery', maxCount: 10 },
+]);

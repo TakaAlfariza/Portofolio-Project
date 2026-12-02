@@ -6,6 +6,7 @@ import type {
   AboutRoleHighlight,
   AdminUser,
   AuthResult,
+  Certificate,
   ContactMessage,
   PortfolioPayload,
   Profile,
@@ -16,6 +17,8 @@ import type {
 } from '../types/portfolio.js';
 import { HttpError } from '../utils/mediaProcessor.js';
 import type {
+  CertificateCreateInput,
+  CertificateUpdateInput,
   ContactInput,
   ExperienceInput,
   PortfolioRepository,
@@ -111,7 +114,7 @@ export class SupabaseRepository implements PortfolioRepository {
   private async fetchPortfolio(includeDrafts: boolean): Promise<PortfolioPayload> {
     const profileId = await this.resolveOwnerProfileId();
 
-    const [profileRes, highlightsRes, categoriesRes, skillsRes, expRes, projectsRes] =
+    const [profileRes, highlightsRes, categoriesRes, skillsRes, expRes, projectsRes, certsRes] =
       await Promise.all([
         this.adminClient.from('profiles').select('*').eq('id', profileId).single(),
         this.adminClient
@@ -132,16 +135,21 @@ export class SupabaseRepository implements PortfolioRepository {
           .order('display_order', { ascending: true }),
         includeDrafts
           ? this.adminClient
-              .from('projects')
-              .select('*')
-              .eq('profile_id', profileId)
-              .order('display_order', { ascending: true })
+            .from('projects')
+            .select('*')
+            .eq('profile_id', profileId)
+            .order('display_order', { ascending: true })
           : this.adminClient
-              .from('projects')
-              .select('*')
-              .eq('profile_id', profileId)
-              .eq('is_published', true)
-              .order('display_order', { ascending: true }),
+            .from('projects')
+            .select('*')
+            .eq('profile_id', profileId)
+            .eq('is_published', true)
+            .order('display_order', { ascending: true }),
+        this.adminClient
+          .from('certificates')
+          .select('*')
+          .eq('profile_id', profileId)
+          .order('display_order', { ascending: true }),
       ]);
 
     if (profileRes.error || !profileRes.data) {
@@ -165,12 +173,27 @@ export class SupabaseRepository implements PortfolioRepository {
           : [...DEFAULT_ROLE_BADGE_OPTIONS],
     };
 
+    const experiences = ((expRes.data || []) as WorkExperience[]).map((exp) => ({
+      ...exp,
+      experience_type: exp.experience_type === 'organization' ? ('organization' as const) : ('work' as const),
+      role_points_id: Array.isArray(exp.role_points_id) ? exp.role_points_id : [],
+      role_points_en: Array.isArray(exp.role_points_en) ? exp.role_points_en : [],
+    }));
+
+    const projects = ((projectsRes.data || []) as Project[]).map((proj) => ({
+      ...proj,
+      gallery_images: Array.isArray(proj.gallery_images) ? proj.gallery_images : [],
+    }));
+
+    const certificates = certsRes.error ? [] : ((certsRes.data || []) as Certificate[]);
+
     return {
       profile: normalizedProfile,
       roleHighlights: (highlightsRes.data || []) as AboutRoleHighlight[],
       skills: categories,
-      experiences: (expRes.data || []) as WorkExperience[],
-      projects: (projectsRes.data || []) as Project[],
+      experiences,
+      projects,
+      certificates,
     };
   }
 
@@ -414,6 +437,46 @@ export class SupabaseRepository implements PortfolioRepository {
     const existing = await this.getProjectById(id);
     if (!existing) throw new HttpError(404, 'Project not found.');
     const { error } = await this.adminClient.from('projects').delete().eq('id', id);
+    if (error) throw new HttpError(500, error.message);
+    return existing;
+  }
+
+  async getCertificateById(id: string): Promise<Certificate | null> {
+    const { data, error } = await this.adminClient
+      .from('certificates')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw new HttpError(500, error.message);
+    return (data as Certificate | null) ?? null;
+  }
+
+  async createCertificate(input: CertificateCreateInput): Promise<Certificate> {
+    const profileId = await this.resolveOwnerProfileId();
+    const { data, error } = await this.adminClient
+      .from('certificates')
+      .insert({ ...input, profile_id: profileId })
+      .select()
+      .single();
+    if (error || !data) throw new HttpError(500, error?.message || 'Failed to create certificate.');
+    return data as Certificate;
+  }
+
+  async updateCertificate(id: string, patch: CertificateUpdateInput): Promise<Certificate> {
+    const { data, error } = await this.adminClient
+      .from('certificates')
+      .update({ ...patch, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .select()
+      .single();
+    if (error || !data) throw new HttpError(404, 'Certificate not found.');
+    return data as Certificate;
+  }
+
+  async deleteCertificate(id: string): Promise<Certificate> {
+    const existing = await this.getCertificateById(id);
+    if (!existing) throw new HttpError(404, 'Certificate not found.');
+    const { error } = await this.adminClient.from('certificates').delete().eq('id', id);
     if (error) throw new HttpError(500, error.message);
     return existing;
   }

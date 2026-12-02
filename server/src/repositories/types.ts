@@ -3,7 +3,9 @@ import type {
   AccentColor,
   AdminUser,
   AuthResult,
+  Certificate,
   ContactMessage,
+  ExperienceType,
   PortfolioPayload,
   Profile,
   Project,
@@ -28,12 +30,15 @@ export interface SkillCategoryInput {
 }
 
 export interface ExperienceInput {
+  experience_type: ExperienceType;
   position_title: string;
   company_name: string;
   period_label_id: string;
   period_label_en: string;
   description_id: string;
   description_en: string;
+  role_points_id: string[];
+  role_points_en: string[];
   display_order: number;
 }
 
@@ -41,6 +46,7 @@ export interface ProjectCreateInput {
   category_tag: string;
   title: string;
   cover_image_path: string;
+  gallery_images: string[];
   description_id: string;
   description_en: string;
   tech_stack: string[];
@@ -51,6 +57,19 @@ export interface ProjectCreateInput {
 }
 
 export type ProjectUpdateInput = Partial<ProjectCreateInput>;
+
+export interface CertificateCreateInput {
+  title: string;
+  issuer: string;
+  issue_year: string;
+  expiry_year: string;
+  score: string;
+  image_path: string;
+  show_image: boolean;
+  display_order: number;
+}
+
+export type CertificateUpdateInput = Partial<CertificateCreateInput>;
 
 export interface ContactInput {
   sender_name: string;
@@ -92,6 +111,11 @@ export interface PortfolioRepository {
   createProject(input: ProjectCreateInput): Promise<Project>;
   updateProject(id: string, patch: ProjectUpdateInput): Promise<Project>;
   deleteProject(id: string): Promise<Project>;
+
+  getCertificateById(id: string): Promise<Certificate | null>;
+  createCertificate(input: CertificateCreateInput): Promise<Certificate>;
+  updateCertificate(id: string, patch: CertificateUpdateInput): Promise<Certificate>;
+  deleteCertificate(id: string): Promise<Certificate>;
 
   createContactMessage(input: ContactInput): Promise<ContactMessage>;
   listContactMessages(): Promise<ContactMessage[]>;

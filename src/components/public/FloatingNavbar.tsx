@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Globe, Menu, X } from 'lucide-react';
+import { Globe, Menu, Terminal, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { LanguageCode } from '../../types/portfolio';
 
 interface NavItem {
   id: string;
-  key: 'home' | 'about' | 'skills' | 'experience' | 'projects' | 'contact';
+  key: 'home' | 'about' | 'skills' | 'experience' | 'projects' | 'certificates' | 'contact';
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -15,10 +15,15 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'skills', key: 'skills' },
   { id: 'experience', key: 'experience' },
   { id: 'projects', key: 'projects' },
+  { id: 'certificates', key: 'certificates' },
   { id: 'contact', key: 'contact' },
 ];
 
-export const FloatingNavbar: React.FC = () => {
+interface FloatingNavbarProps {
+  brandName?: string;
+}
+
+export const FloatingNavbar: React.FC<FloatingNavbarProps> = ({ brandName = 'ALFARIZA' }) => {
   const { t, i18n } = useTranslation();
   const [activeSection, setActiveSection] = useState<string>('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
@@ -78,27 +83,52 @@ export const FloatingNavbar: React.FC = () => {
   return (
     <header
       ref={headerRef}
-      className="pointer-events-none fixed inset-x-0 top-4 z-40 flex flex-col items-center px-4 sm:top-5"
+      className="pointer-events-none fixed inset-x-0 top-4 z-40 flex flex-col items-center px-3 sm:top-5 sm:px-4"
     >
-      {/* Desktop & Mobile Floating Capsule (No Brand Name Text) */}
+      {/* Desktop & Mobile Floating Capsule */}
       <nav
         aria-label="Primary Navigation"
-        className="pointer-events-auto flex items-center justify-between gap-2 rounded-full border border-slate-700/60 bg-slate-900/70 px-2.5 py-2 shadow-[0_10px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:px-3"
+        className="pointer-events-auto flex max-w-full items-center justify-between gap-1.5 rounded-full border border-slate-700/60 bg-slate-900/75 px-3 py-2 shadow-[0_10px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:gap-2 sm:px-4"
       >
+        {/* Left Brand (ALFARIZA) + "|" Divider */}
+        <div className="flex shrink-0 items-center">
+          <a
+            href="#home"
+            onClick={(e) => {
+              e.preventDefault();
+              handleNavClick('home');
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full px-1.5 py-1 font-display text-xs font-bold uppercase tracking-wider text-white transition hover:text-emerald-300 sm:text-sm"
+          >
+            <Terminal className="h-3.5 w-3.5 text-emerald-400" />
+            <span>{brandName || 'ALFARIZA'}</span>
+          </a>
+          <span
+            aria-hidden="true"
+            className="mx-1.5 select-none font-mono text-sm font-light text-slate-600 sm:mx-2"
+          >
+            |
+          </span>
+        </div>
+
         {/* Mobile Menu Trigger */}
         <button
           type="button"
           onClick={() => setMobileMenuOpen((prev) => !prev)}
           aria-expanded={mobileMenuOpen}
           aria-label={t('nav.menu')}
-          className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800/80 md:hidden"
+          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800/80 md:hidden"
         >
-          {mobileMenuOpen ? <X className="h-4 w-4 text-emerald-400" /> : <Menu className="h-4 w-4 text-emerald-400" />}
+          {mobileMenuOpen ? (
+            <X className="h-4 w-4 text-emerald-400" />
+          ) : (
+            <Menu className="h-4 w-4 text-emerald-400" />
+          )}
           <span>{t('nav.menu')}</span>
         </button>
 
         {/* Desktop Nav Links */}
-        <ul className="hidden items-center gap-1 md:flex">
+        <ul className="hidden items-center gap-0.5 md:flex lg:gap-1">
           {NAV_ITEMS.map((item) => {
             const isActive = activeSection === item.id;
             return (
@@ -109,7 +139,7 @@ export const FloatingNavbar: React.FC = () => {
                     e.preventDefault();
                     handleNavClick(item.id);
                   }}
-                  className={`relative inline-flex items-center rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                  className={`relative inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors lg:px-3.5 lg:text-sm ${
                     isActive ? 'text-white' : 'text-slate-300 hover:text-white'
                   }`}
                 >
@@ -127,20 +157,25 @@ export const FloatingNavbar: React.FC = () => {
           })}
         </ul>
 
-        {/* Divider */}
-        <div className="mx-1 h-5 w-px bg-slate-700/70" />
+        {/* Right Divider */}
+        <span
+          aria-hidden="true"
+          className="mx-1 select-none font-mono text-sm font-light text-slate-600"
+        >
+          |
+        </span>
 
         {/* Language Switcher (ID | EN) */}
         <div
           role="group"
           aria-label="Language Switcher"
-          className="inline-flex items-center rounded-full border border-slate-700/70 bg-slate-950/70 p-0.5 font-mono text-xs"
+          className="inline-flex shrink-0 items-center rounded-full border border-slate-700/70 bg-slate-950/70 p-0.5 font-mono text-xs"
         >
-          <Globe className="ml-2 mr-1 hidden h-3.5 w-3.5 text-slate-400 sm:inline-block" />
+          <Globe className="ml-1.5 mr-1 hidden h-3.5 w-3.5 text-slate-400 sm:inline-block" />
           <button
             type="button"
             onClick={() => switchLanguage('id')}
-            className={`rounded-full px-2.5 py-1 font-semibold transition ${
+            className={`rounded-full px-2 py-1 text-[11px] font-semibold transition sm:px-2.5 sm:text-xs ${
               currentLang === 'id'
                 ? 'bg-emerald-500 text-slate-950 shadow-sm'
                 : 'text-slate-400 hover:text-slate-200'
@@ -151,7 +186,7 @@ export const FloatingNavbar: React.FC = () => {
           <button
             type="button"
             onClick={() => switchLanguage('en')}
-            className={`rounded-full px-2.5 py-1 font-semibold transition ${
+            className={`rounded-full px-2 py-1 text-[11px] font-semibold transition sm:px-2.5 sm:text-xs ${
               currentLang === 'en'
                 ? 'bg-sky-400 text-slate-950 shadow-sm'
                 : 'text-slate-400 hover:text-slate-200'
@@ -185,7 +220,7 @@ export const FloatingNavbar: React.FC = () => {
                       }}
                       className={`flex items-center justify-between rounded-xl px-4 py-2.5 text-sm font-medium transition ${
                         isActive
-                          ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                          ? 'border border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
                           : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
                       }`}
                     >

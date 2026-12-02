@@ -180,43 +180,101 @@ export const SEED_PORTFOLIO_DATA: PortfolioData = {
     {
       id: 'exp-1',
       profile_id: DEFAULT_PROFILE_ID,
+      experience_type: 'work',
       position_title: 'Full-Stack Web Developer & QA Lead',
       company_name: 'Nusantara Digital Systems',
       period_label_id: 'Jan 2024 — Sekarang',
       period_label_en: 'Jan 2024 — Present',
       description_id:
-        'Merancang antarmuka web modern berbasis React & TypeScript, mengintegrasikan REST API, serta menyusun skenario automated E2E testing menggunakan Playwright guna menekan regresi produksi hingga 45%.',
+        'Merancang antarmuka web modern berbasis React & TypeScript, mengintegrasikan REST API, serta memimpin otomasi pengujian kualitas produk sebelum rilis.',
       description_en:
-        'Architected modern React & TypeScript web applications, integrated REST APIs, and authored Playwright automated E2E test suites that reduced production regressions by 45%.',
+        'Architected modern React & TypeScript web applications, integrated REST APIs, and led automated product QA prior to release.',
+      role_points_id: [
+        'Membangun fitur frontend modular menggunakan React, TypeScript, dan Tailwind CSS.',
+        'Mengintegrasikan layanan REST API dan autentikasi berbasis JWT.',
+        'Menyusun skenario automated E2E testing menggunakan Playwright untuk menekan regresi produksi hingga 45%.',
+      ],
+      role_points_en: [
+        'Built modular frontend features using React, TypeScript, and Tailwind CSS.',
+        'Integrated RESTful APIs and JWT-based authentication flows.',
+        'Authored Playwright automated E2E test suites reducing production regressions by 45%.',
+      ],
       display_order: 1,
       created_at: '2026-11-30T12:00:00Z',
     },
     {
       id: 'exp-2',
       profile_id: DEFAULT_PROFILE_ID,
+      experience_type: 'work',
       position_title: 'IT Support & Systems Analyst',
       company_name: 'PT Sentosa Teknologi Mandiri',
       period_label_id: 'Mar 2022 — Des 2023',
       period_label_en: 'Mar 2022 — Dec 2023',
       description_id:
-        'Mengelola troubleshooting perangkat keras/lunak untuk 120+ workstation, pemeliharaan jaringan LAN/VLAN MikroTik, manajemen tiket helpdesk dengan tingkat pemenuhan SLA 98%, dan penyusunan laporan analitik insiden bulanan.',
+        'Mengelola keandalan operasional perangkat kerja dan jaringan perusahaan sekaligus menyusun laporan analitik insiden.',
       description_en:
-        'Managed hardware and software troubleshooting across 120+ workstations, maintained MikroTik LAN/VLAN infrastructure, achieved 98% helpdesk SLA resolution, and built monthly incident analytics reports.',
+        'Managed enterprise workstation and network reliability while building monthly incident analytics reports.',
+      role_points_id: [
+        'Menangani troubleshooting hardware/software untuk 120+ workstation dengan SLA 98%.',
+        'Memelihara jaringan LAN/VLAN MikroTik dan manajemen aset TI.',
+        'Menyusun dashboard analitik insiden bulanan untuk tim manajemen.',
+      ],
+      role_points_en: [
+        'Handled hardware and software troubleshooting across 120+ workstations at 98% SLA.',
+        'Maintained MikroTik LAN/VLAN networking and IT asset inventory.',
+        'Built monthly incident analytics dashboards for engineering leadership.',
+      ],
       display_order: 2,
       created_at: '2026-11-30T12:00:00Z',
     },
     {
       id: 'exp-3',
       profile_id: DEFAULT_PROFILE_ID,
+      experience_type: 'organization',
+      position_title: 'Kepala Divisi Teknologi & Riset',
+      company_name: 'Himpunan Mahasiswa Informatika (HMIF)',
+      period_label_id: 'Jan 2021 — Des 2022',
+      period_label_en: 'Jan 2021 — Dec 2022',
+      description_id:
+        'Memimpin tim teknis organisasi dalam menyelenggarakan pelatihan pemrograman, pengelolaan portal acara, dan kompetisi teknologi kampus.',
+      description_en:
+        'Led the organization tech division in running coding workshops, event portals, and campus technology competitions.',
+      role_points_id: [
+        'Mengkoordinasikan 15 anggota divisi dalam pengembangan website informasi organisasi.',
+        'Mengadakan 6 sesi bootcamp & workshop web development serta SQL untuk 200+ peserta.',
+        'Menjadi penanggung jawab infrastruktur jaringan dan live streaming seminar nasional.',
+      ],
+      role_points_en: [
+        'Coordinated a 15-member engineering team building the organization information portal.',
+        'Organized 6 web development and SQL bootcamps for 200+ participants.',
+        'Managed networking and live-streaming infrastructure for national tech seminars.',
+      ],
+      display_order: 3,
+      created_at: '2026-11-30T12:00:00Z',
+    },
+    {
+      id: 'exp-4',
+      profile_id: DEFAULT_PROFILE_ID,
+      experience_type: 'work',
       position_title: 'Junior Data Analyst & QA Intern',
       company_name: 'Katalis Data Studio',
       period_label_id: 'Jul 2021 — Feb 2022',
       period_label_en: 'Jul 2021 — Feb 2022',
       description_id:
-        'Melakukan pembersihan dataset operasional menggunakan SQL & Python Pandas, membangun dashboard KPI interaktif di Power BI, serta mengeksekusi test case manual dan validasi respons API pada modul portal klien.',
+        'Mendukung pipeline pembersihan data operasional dan validasi kualitas modul portal klien.',
       description_en:
-        'Cleaned operational datasets using SQL & Python Pandas, built interactive KPI dashboards in Power BI, and executed manual test plans and API response validations for client portal modules.',
-      display_order: 3,
+        'Supported operational data cleaning pipelines and client portal module QA.',
+      role_points_id: [
+        'Membersihkan dataset operasional menggunakan SQL & Python Pandas.',
+        'Membangun dashboard KPI interaktif di Power BI.',
+        'Mengeksekusi test case manual dan validasi respons API.',
+      ],
+      role_points_en: [
+        'Cleaned operational datasets using SQL and Python Pandas.',
+        'Built interactive KPI dashboards in Power BI.',
+        'Executed manual test plans and API response validations.',
+      ],
+      display_order: 4,
       created_at: '2026-11-30T12:00:00Z',
     },
   ],
@@ -227,6 +285,7 @@ export const SEED_PORTFOLIO_DATA: PortfolioData = {
       category_tag: 'Web Development',
       title: 'NexusCommerce CMS & Storefront',
       cover_image_path: '/assets/project-ecommerce.jpg',
+      gallery_images: ['/assets/project-analytics.jpg', '/assets/project-qa.jpg'],
       description_id:
         'Platform e-commerce modern dengan panel admin inventaris real-time, integrasi keranjang belanja responsif, optimasi gambar otomatis, serta laporan penjualan harian yang dirancang untuk skalabilitas UMKM hingga korporat.',
       description_en:
@@ -245,6 +304,7 @@ export const SEED_PORTFOLIO_DATA: PortfolioData = {
       category_tag: 'IT Support & Infra',
       title: 'NetPulse IT Helpdesk & Asset Monitor',
       cover_image_path: '/assets/project-itsupport.jpg',
+      gallery_images: ['/assets/project-analytics.jpg'],
       description_id:
         'Sistem manajemen tiket IT Support dan pemantauan status server/jaringan internal secara terpusat. Dilengkapi tracking SLA otomatis, inventaris aset perangkat, dan notifikasi downtime instan.',
       description_en:
@@ -263,6 +323,7 @@ export const SEED_PORTFOLIO_DATA: PortfolioData = {
       category_tag: 'Data Analytics',
       title: 'InsightFlow Executive BI Dashboard',
       cover_image_path: '/assets/project-analytics.jpg',
+      gallery_images: [],
       description_id:
         'Dashboard analitik bisnis interaktif untuk memantau retensi pelanggan, tren konversi, dan performa operasional lintas cabang dengan pipeline ETL otomatis berbasis Python dan SQL.',
       description_en:
@@ -281,6 +342,7 @@ export const SEED_PORTFOLIO_DATA: PortfolioData = {
       category_tag: 'Quality Assurance',
       title: 'VerifyOps E2E Test & CI Reporter',
       cover_image_path: '/assets/project-qa.jpg',
+      gallery_images: ['/assets/project-itsupport.jpg'],
       description_id:
         'Suite otomasi pengujian End-to-End dan API regression reporter untuk memvalidasi alur checkout, autentikasi JWT, dan performa endpoint sebelum deployment ke production.',
       description_en:
@@ -290,6 +352,50 @@ export const SEED_PORTFOLIO_DATA: PortfolioData = {
       repo_url: 'https://github.com/alfariza-dev/verifyops-qa',
       is_published: true,
       display_order: 4,
+      created_at: '2026-11-30T12:00:00Z',
+      updated_at: '2026-11-30T12:00:00Z',
+    },
+  ],
+  certificates: [
+    {
+      id: 'cert-1',
+      profile_id: DEFAULT_PROFILE_ID,
+      title: 'Google IT Support Professional Certificate',
+      issuer: 'Google / Coursera',
+      issue_year: '2024',
+      expiry_year: '',
+      score: '98%',
+      image_path: '/assets/project-itsupport.jpg',
+      show_image: true,
+      display_order: 1,
+      created_at: '2026-11-30T12:00:00Z',
+      updated_at: '2026-11-30T12:00:00Z',
+    },
+    {
+      id: 'cert-2',
+      profile_id: DEFAULT_PROFILE_ID,
+      title: 'Full-Stack Web Development & React Specialization',
+      issuer: 'Dicoding Indonesia',
+      issue_year: '2024',
+      expiry_year: '2027',
+      score: '95/100',
+      image_path: '/assets/project-ecommerce.jpg',
+      show_image: true,
+      display_order: 2,
+      created_at: '2026-11-30T12:00:00Z',
+      updated_at: '2026-11-30T12:00:00Z',
+    },
+    {
+      id: 'cert-3',
+      profile_id: DEFAULT_PROFILE_ID,
+      title: 'ISTQB Certified Tester Foundation Level (CTFL)',
+      issuer: 'ISTQB',
+      issue_year: '2025',
+      expiry_year: '',
+      score: 'Passed',
+      image_path: '',
+      show_image: false,
+      display_order: 3,
       created_at: '2026-11-30T12:00:00Z',
       updated_at: '2026-11-30T12:00:00Z',
     },

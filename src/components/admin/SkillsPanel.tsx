@@ -3,15 +3,17 @@ import { Pencil, Plus, Trash2, X } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import type { AccentColor, SkillCategory } from '../../types/portfolio';
 import { ACCENT_STYLE_MAP, renderDynamicIcon } from '../../utils/iconRegistry';
+import type { ConfirmRequest } from './ActionConfirmModal';
 import { IconPicker } from './IconPicker';
 
 interface SkillsPanelProps {
   onNotify: (msg: string) => void;
+  onConfirmAction: (req: ConfirmRequest) => void;
 }
 
 const ACCENT_COLORS: AccentColor[] = ['emerald', 'sky', 'cyan', 'indigo', 'violet', 'amber'];
 
-export const SkillsPanel: React.FC<SkillsPanelProps> = ({ onNotify }) => {
+export const SkillsPanel: React.FC<SkillsPanelProps> = ({ onNotify, onConfirmAction }) => {
   const { portfolio, createSkillCategory, updateSkillCategory, deleteSkillCategory } =
     usePortfolio();
 
@@ -43,7 +45,7 @@ export const SkillsPanel: React.FC<SkillsPanelProps> = ({ onNotify }) => {
     setSkillsText(cat.skills.map((s) => s.skill_name).join(', '));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!nameId.trim() || !nameEn.trim()) return;
     const skillNames = skillsText
@@ -51,32 +53,42 @@ export const SkillsPanel: React.FC<SkillsPanelProps> = ({ onNotify }) => {
       .map((s) => s.trim())
       .filter(Boolean);
 
-    try {
-      if (editingId) {
-        await updateSkillCategory(editingId, {
-          category_name_id: nameId.trim(),
-          category_name_en: nameEn.trim(),
-          icon_name: iconName,
-          accent_color: accentColor,
-          display_order: Number(displayOrder) || 0,
-          skillNames,
-        });
-        onNotify('Kategori skill berhasil diperbarui.');
-      } else {
-        await createSkillCategory({
-          category_name_id: nameId.trim(),
-          category_name_en: nameEn.trim(),
-          icon_name: iconName,
-          accent_color: accentColor,
-          display_order: Number(displayOrder) || portfolio.skillCategories.length + 1,
-          skillNames,
-        });
-        onNotify('Kategori skill baru ditambahkan.');
-      }
-      resetForm();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Gagal menyimpan kategori skill.');
-    }
+    const isEditing = Boolean(editingId);
+    onConfirmAction({
+      title: isEditing ? 'Konfirmasi Perubahan Kategori Skill' : 'Konfirmasi Tambah Kategori Skill',
+      description: isEditing
+        ? `Apakah Anda yakin ingin menyimpan perubahan pada kategori "${nameId.trim()}"?`
+        : `Apakah Anda yakin ingin menambahkan kategori skill baru "${nameId.trim()}"?`,
+      confirmText: isEditing ? 'Ya, Simpan Perubahan' : 'Ya, Tambahkan Data',
+      onConfirm: async () => {
+        try {
+          if (editingId) {
+            await updateSkillCategory(editingId, {
+              category_name_id: nameId.trim(),
+              category_name_en: nameEn.trim(),
+              icon_name: iconName,
+              accent_color: accentColor,
+              display_order: Number(displayOrder) || 0,
+              skillNames,
+            });
+            onNotify(`Kategori skill "${nameId.trim()}" berhasil diubah.`);
+          } else {
+            await createSkillCategory({
+              category_name_id: nameId.trim(),
+              category_name_en: nameEn.trim(),
+              icon_name: iconName,
+              accent_color: accentColor,
+              display_order: Number(displayOrder) || portfolio.skillCategories.length + 1,
+              skillNames,
+            });
+            onNotify(`Kategori skill baru "${nameId.trim()}" berhasil ditambahkan.`);
+          }
+          resetForm();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Gagal menyimpan kategori skill.');
+        }
+      },
+    });
   };
 
   return (
@@ -227,10 +239,18 @@ export const SkillsPanel: React.FC<SkillsPanelProps> = ({ onNotify }) => {
                 </button>
                 <button
                   type="button"
-                  onClick={async () => {
-                    await deleteSkillCategory(cat.id);
-                    onNotify('Kategori skill beserta item di dalamnya dihapus.');
-                  }}
+                  onClick={() =>
+                    onConfirmAction({
+                      title: 'Hapus Kategori Skill?',
+                      description: `Apakah Anda yakin ingin menghapus kategori "${cat.category_name_id}" beserta seluruh item di dalamnya?`,
+                      confirmText: 'Ya, Hapus',
+                      variant: 'rose',
+                      onConfirm: async () => {
+                        await deleteSkillCategory(cat.id);
+                        onNotify(`Kategori skill "${cat.category_name_id}" berhasil dihapus.`);
+                      },
+                    })
+                  }
                   className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
                 >
                   <Trash2 className="h-3.5 w-3.5" />

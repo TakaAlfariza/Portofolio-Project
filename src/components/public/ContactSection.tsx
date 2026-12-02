@@ -107,14 +107,14 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
   ].filter((c) => Boolean(c.href));
 
   return (
-    <section id="contact" className="relative py-20 sm:py-28">
+    <section id="contact" className="relative py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <motion.div
           initial={{ opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.45 }}
-          className="mb-12 max-w-2xl space-y-3"
+          className="mb-9 max-w-2xl space-y-2.5"
         >
           <p className="font-mono text-sm font-medium text-sky-400">
             {t('contact.eyebrow')}
@@ -125,7 +125,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
           <p className="text-base text-slate-400">{t('contact.subtitle')}</p>
         </motion.div>
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left: Contact Channel Cards */}
           <div className="space-y-4 lg:col-span-5">
             <h3 className="font-mono text-xs uppercase tracking-wider text-slate-400">

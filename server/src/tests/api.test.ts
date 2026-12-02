@@ -217,18 +217,24 @@ describe('ALFARIZA Backend API End-to-End Verification', () => {
       });
     expect(fakePdf.status).toBe(400);
 
-    // Accept real PDF
+    // Accept real PDF and preserve exact filename on download
     const validPdf = await request(app)
       .post('/api/v1/admin/upload/media')
       .set('Authorization', `Bearer ${authToken}`)
       .field('target', 'cv_pdf')
       .attach('file', Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n'), {
-        filename: 'Guruh-CV.pdf',
+        filename: 'CV_Alfariza_Original.pdf',
         contentType: 'application/pdf',
       });
     expect(validPdf.status).toBe(200);
     expect(validPdf.body.url).toMatch(/\.pdf$/);
+    expect(validPdf.body.profile.cv_file_name).toBe('CV_Alfariza_Original.pdf');
     await expect(fs.access(resolveStoredDiskPath(validPdf.body.url))).resolves.toBeUndefined();
+
+    const cvDownloadRes = await request(app).get('/api/v1/cv/download');
+    expect(cvDownloadRes.status).toBe(200);
+    expect(cvDownloadRes.headers['content-type']).toMatch(/application\/pdf/);
+    expect(cvDownloadRes.headers['content-disposition']).toContain('CV_Alfariza_Original.pdf');
   });
 
   it('Supports full CRUD for Role Highlights, Technical Skills, and Work Experiences', async () => {
@@ -285,20 +291,25 @@ describe('ALFARIZA Backend API End-to-End Verification', () => {
       .set('Authorization', `Bearer ${authToken}`);
     expect(skDel.status).toBe(200);
 
-    // Experience CRUD
+    // Experience CRUD (including organization & role_points)
     const expCreate = await request(app)
       .post('/api/v1/admin/experiences')
       .set('Authorization', `Bearer ${authToken}`)
       .send({
-        position_title: 'Backend Engineer',
-        company_name: 'Alfariza Labs',
+        experience_type: 'organization',
+        position_title: 'Lead Developer',
+        company_name: 'Tech Community',
         period_label_id: '2025 — Sekarang',
         period_label_en: '2025 — Present',
-        description_id: 'Membangun REST API.',
-        description_en: 'Built REST APIs.',
+        description_id: 'Memimpin komunitas developer.',
+        description_en: 'Led developer community.',
+        role_points_id: ['Mengadakan workshop', 'Mengelola web komunitas'],
+        role_points_en: ['Hosted workshops', 'Maintained community website'],
         display_order: 0,
       });
     expect(expCreate.status).toBe(201);
+    expect(expCreate.body.experience.experience_type).toBe('organization');
+    expect(expCreate.body.experience.role_points_id).toHaveLength(2);
     const expId = expCreate.body.experience.id as string;
 
     const expUpdate = await request(app)
@@ -326,7 +337,7 @@ describe('ALFARIZA Backend API End-to-End Verification', () => {
       .png()
       .toBuffer();
 
-    // Create Draft project
+    // Create Draft project with cover + gallery image
     const createRes = await request(app)
       .post('/api/v1/admin/projects')
       .set('Authorization', `Bearer ${authToken}`)
@@ -337,14 +348,18 @@ describe('ALFARIZA Backend API End-to-End Verification', () => {
       .field('tech_stack', JSON.stringify(['Node.js', 'Express', 'Sharp']))
       .field('is_published', 'false')
       .field('display_order', '9')
-      .attach('cover', coverPng, { filename: 'cover1.png', contentType: 'image/png' });
+      .attach('cover', coverPng, { filename: 'cover1.png', contentType: 'image/png' })
+      .attach('gallery', coverPng, { filename: 'slide1.png', contentType: 'image/png' });
 
     expect(createRes.status).toBe(201);
     const projectId = createRes.body.project.id as string;
     const firstCoverUrl = createRes.body.project.cover_image_path as string;
+    const firstGalleryUrl = createRes.body.project.gallery_images[0] as string;
     const firstCoverDisk = resolveStoredDiskPath(firstCoverUrl);
     expect(firstCoverUrl).toMatch(/\.webp$/);
+    expect(firstGalleryUrl).toMatch(/\.webp$/);
     await expect(fs.access(firstCoverDisk)).resolves.toBeUndefined();
+    await expect(fs.access(resolveStoredDiskPath(firstGalleryUrl))).resolves.toBeUndefined();
 
     // Draft should NOT appear in public portfolio, MUST appear in admin portfolio
     const publicBefore = await request(app).get('/api/v1/portfolio');
@@ -370,12 +385,77 @@ describe('ALFARIZA Backend API End-to-End Verification', () => {
     const publicAfter = await request(app).get('/api/v1/portfolio');
     expect(publicAfter.body.projects.some((p: { id: string }) => p.id === projectId)).toBe(true);
 
-    // Delete project -> second cover must also be deleted (zero orphan files)
+    // Delete project -> second cover and gallery image must also be deleted (zero orphan files)
     const delRes = await request(app)
       .delete(`/api/v1/admin/projects/${projectId}`)
       .set('Authorization', `Bearer ${authToken}`);
     expect(delRes.status).toBe(200);
     await expect(fs.access(secondCoverDisk)).rejects.toThrow();
+    await expect(fs.access(resolveStoredDiskPath(firstGalleryUrl))).rejects.toThrow();
+  });
+
+  it('Supports Certificate CRUD with optional expiry/score, image upload, and show_image visibility toggle', async () => {
+    const certPng = await sharp({
+      create: {
+        width: 1400,
+        height: 900,
+        channels: 3,
+        background: { r: 16, g: 185, b: 129 },
+      },
+    })
+      .png()
+      .toBuffer();
+
+    const createRes = await request(app)
+      .post('/api/v1/admin/certificates')
+      .set('Authorization', `Bearer ${authToken}`)
+      .field('title', 'AWS Cloud Practitioner')
+      .field('issuer', 'Amazon Web Services')
+      .field('issue_year', '2025')
+      .field('expiry_year', '')
+      .field('score', '920/1000')
+      .field('show_image', 'true')
+      .field('display_order', '5')
+      .attach('image', certPng, { filename: 'aws-cert.png', contentType: 'image/png' });
+
+    expect(createRes.status).toBe(201);
+    const certId = createRes.body.certificate.id as string;
+    const certImgUrl = createRes.body.certificate.image_path as string;
+    expect(certImgUrl).toMatch(/\.webp$/);
+    expect(createRes.body.certificate.show_image).toBe(true);
+    expect(createRes.body.certificate.score).toBe('920/1000');
+
+    const updateRes = await request(app)
+      .put(`/api/v1/admin/certificates/${certId}`)
+      .set('Authorization', `Bearer ${authToken}`)
+      .field('show_image', 'false')
+      .field('expiry_year', '2028')
+      .attach('image', Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n'), {
+        filename: 'aws-cert.pdf',
+        contentType: 'application/pdf',
+      });
+
+    expect(updateRes.status).toBe(200);
+    expect(updateRes.body.certificate.show_image).toBe(false);
+    expect(updateRes.body.certificate.expiry_year).toBe('2028');
+    const certPdfUrl = updateRes.body.certificate.image_path as string;
+    expect(certPdfUrl).toMatch(/\.pdf$/);
+    await expect(fs.access(resolveStoredDiskPath(certImgUrl))).rejects.toThrow();
+    await expect(fs.access(resolveStoredDiskPath(certPdfUrl))).resolves.toBeUndefined();
+
+    const pubRes = await request(app).get('/api/v1/portfolio');
+    expect(
+      pubRes.body.certificates.some(
+        (c: { id: string; show_image: boolean; image_path: string }) =>
+          c.id === certId && c.show_image === false && c.image_path === certPdfUrl
+      )
+    ).toBe(true);
+
+    const delRes = await request(app)
+      .delete(`/api/v1/admin/certificates/${certId}`)
+      .set('Authorization', `Bearer ${authToken}`);
+    expect(delRes.status).toBe(200);
+    await expect(fs.access(resolveStoredDiskPath(certPdfUrl))).rejects.toThrow();
   });
 
   it('Manages Inbox messages (list, mark read, delete)', async () => {

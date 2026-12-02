@@ -1,5 +1,7 @@
 export type AccentColor = 'emerald' | 'sky' | 'indigo' | 'amber' | 'violet' | 'cyan';
 
+export type ExperienceType = 'work' | 'organization';
+
 export interface Profile {
   id: string;
   full_name: string;
@@ -55,12 +57,15 @@ export interface SkillCategory {
 export interface WorkExperience {
   id: string;
   profile_id: string;
+  experience_type: ExperienceType;
   position_title: string;
   company_name: string;
   period_label_id: string;
   period_label_en: string;
   description_id: string;
   description_en: string;
+  role_points_id: string[];
+  role_points_en: string[];
   display_order: number;
   created_at: string;
 }
@@ -71,12 +76,28 @@ export interface Project {
   category_tag: string;
   title: string;
   cover_image_path: string;
+  gallery_images: string[];
   description_id: string;
   description_en: string;
   tech_stack: string[];
   live_demo_url: string;
   repo_url: string;
   is_published: boolean;
+  display_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Certificate {
+  id: string;
+  profile_id: string;
+  title: string;
+  issuer: string;
+  issue_year: string;
+  expiry_year: string;
+  score: string;
+  image_path: string;
+  show_image: boolean;
   display_order: number;
   created_at: string;
   updated_at: string;
@@ -98,6 +119,7 @@ export interface PortfolioPayload {
   skills: SkillCategory[];
   experiences: WorkExperience[];
   projects: Project[];
+  certificates: Certificate[];
 }
 
 export interface AdminUser {

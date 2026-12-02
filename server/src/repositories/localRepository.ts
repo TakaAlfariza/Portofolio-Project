@@ -13,6 +13,7 @@ import type {
   AboutRoleHighlight,
   AdminUser,
   AuthResult,
+  Certificate,
   ContactMessage,
   PortfolioPayload,
   Profile,
@@ -23,6 +24,8 @@ import type {
 import { HttpError } from '../utils/mediaProcessor.js';
 import { verifyPassword } from '../utils/passwordHash.js';
 import type {
+  CertificateCreateInput,
+  CertificateUpdateInput,
   ContactInput,
   ExperienceInput,
   PortfolioRepository,
@@ -85,6 +88,19 @@ export class LocalRepository implements PortfolioRepository {
       if (!Array.isArray(parsed.portfolio?.profile?.role_badge_options)) {
         parsed.portfolio.profile.role_badge_options = [...DEFAULT_ROLE_BADGE_OPTIONS];
       }
+      if (!Array.isArray(parsed.portfolio?.certificates)) {
+        parsed.portfolio.certificates = [];
+      }
+      parsed.portfolio.experiences = (parsed.portfolio.experiences || []).map((exp) => ({
+        ...exp,
+        experience_type: exp.experience_type === 'organization' ? 'organization' : 'work',
+        role_points_id: Array.isArray(exp.role_points_id) ? exp.role_points_id : [],
+        role_points_en: Array.isArray(exp.role_points_en) ? exp.role_points_en : [],
+      }));
+      parsed.portfolio.projects = (parsed.portfolio.projects || []).map((proj) => ({
+        ...proj,
+        gallery_images: Array.isArray(proj.gallery_images) ? proj.gallery_images : [],
+      }));
       return parsed;
     } catch {
       const initial: LocalDatabase = {
@@ -168,6 +184,9 @@ export class LocalRepository implements PortfolioRepository {
       projects: [...db.portfolio.projects]
         .filter((p) => p.is_published)
         .sort((a, b) => a.display_order - b.display_order),
+      certificates: [...(db.portfolio.certificates || [])].sort(
+        (a, b) => a.display_order - b.display_order
+      ),
     }));
   }
 
@@ -187,6 +206,9 @@ export class LocalRepository implements PortfolioRepository {
         (a, b) => a.display_order - b.display_order
       ),
       projects: [...db.portfolio.projects].sort((a, b) => a.display_order - b.display_order),
+      certificates: [...(db.portfolio.certificates || [])].sort(
+        (a, b) => a.display_order - b.display_order
+      ),
     }));
   }
 
@@ -335,12 +357,15 @@ export class LocalRepository implements PortfolioRepository {
       const item: WorkExperience = {
         id: `exp-${crypto.randomUUID()}`,
         profile_id: db.portfolio.profile.id,
+        experience_type: input.experience_type || 'work',
         position_title: input.position_title,
         company_name: input.company_name,
         period_label_id: input.period_label_id,
         period_label_en: input.period_label_en,
         description_id: input.description_id,
         description_en: input.description_en,
+        role_points_id: input.role_points_id || [],
+        role_points_en: input.role_points_en || [],
         display_order: input.display_order,
         created_at: new Date().toISOString(),
       };
@@ -385,6 +410,7 @@ export class LocalRepository implements PortfolioRepository {
         category_tag: input.category_tag,
         title: input.title,
         cover_image_path: input.cover_image_path,
+        gallery_images: input.gallery_images || [],
         description_id: input.description_id,
         description_en: input.description_en,
         tech_stack: input.tech_stack,
@@ -419,6 +445,62 @@ export class LocalRepository implements PortfolioRepository {
       const idx = db.portfolio.projects.findIndex((p) => p.id === id);
       if (idx === -1) throw new HttpError(404, 'Project not found.');
       const [removed] = db.portfolio.projects.splice(idx, 1);
+      return removed;
+    }, true);
+  }
+
+  async getCertificateById(id: string): Promise<Certificate | null> {
+    return this.withDb(
+      (db) => (db.portfolio.certificates || []).find((c) => c.id === id) ?? null
+    );
+  }
+
+  async createCertificate(input: CertificateCreateInput): Promise<Certificate> {
+    return this.withDb((db) => {
+      const now = new Date().toISOString();
+      const certificate: Certificate = {
+        id: `cert-${crypto.randomUUID()}`,
+        profile_id: db.portfolio.profile.id,
+        title: input.title,
+        issuer: input.issuer,
+        issue_year: input.issue_year,
+        expiry_year: input.expiry_year || '',
+        score: input.score || '',
+        image_path: input.image_path || '',
+        show_image: input.show_image,
+        display_order: input.display_order,
+        created_at: now,
+        updated_at: now,
+      };
+      if (!Array.isArray(db.portfolio.certificates)) {
+        db.portfolio.certificates = [];
+      }
+      db.portfolio.certificates.push(certificate);
+      return certificate;
+    }, true);
+  }
+
+  async updateCertificate(id: string, patch: CertificateUpdateInput): Promise<Certificate> {
+    return this.withDb((db) => {
+      const list = db.portfolio.certificates || [];
+      const idx = list.findIndex((c) => c.id === id);
+      if (idx === -1) throw new HttpError(404, 'Certificate not found.');
+      const updated: Certificate = {
+        ...list[idx],
+        ...patch,
+        updated_at: new Date().toISOString(),
+      };
+      list[idx] = updated;
+      return updated;
+    }, true);
+  }
+
+  async deleteCertificate(id: string): Promise<Certificate> {
+    return this.withDb((db) => {
+      const list = db.portfolio.certificates || [];
+      const idx = list.findIndex((c) => c.id === id);
+      if (idx === -1) throw new HttpError(404, 'Certificate not found.');
+      const [removed] = list.splice(idx, 1);
       return removed;
     }, true);
   }

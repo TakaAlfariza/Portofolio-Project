@@ -51,7 +51,7 @@ export function createApp({ config, repository, storageDir }: CreateAppOptions):
     })
   );
 
-  app.use('/api/v1', createPublicRouter(repository));
+  app.use('/api/v1', createPublicRouter(repository, resolvedStorageRoot));
   app.use('/api/v1/admin', createAdminRouter(repository));
 
   app.use((_req, res) => {

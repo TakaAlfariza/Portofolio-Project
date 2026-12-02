@@ -1,5 +1,6 @@
 import type {
   AboutRoleHighlight,
+  Certificate,
   ContactMessage,
   PortfolioData,
   Profile,
@@ -16,6 +17,7 @@ export interface BackendPortfolioPayload {
   skills: SkillCategory[];
   experiences: WorkExperience[];
   projects: Project[];
+  certificates?: Certificate[];
 }
 
 export interface HealthResponse {
@@ -65,11 +67,24 @@ async function requestJson<T>(
 export function mapBackendPortfolio(raw: BackendPortfolioPayload): PortfolioData {
   return {
     profile: raw.profile,
-    roleHighlights: raw.roleHighlights,
-    skillCategories: raw.skills,
-    experiences: raw.experiences,
-    projects: raw.projects,
+    roleHighlights: raw.roleHighlights || [],
+    skillCategories: raw.skills || [],
+    experiences: (raw.experiences || []).map((exp) => ({
+      ...exp,
+      experience_type: exp.experience_type === 'organization' ? 'organization' : 'work',
+      role_points_id: Array.isArray(exp.role_points_id) ? exp.role_points_id : [],
+      role_points_en: Array.isArray(exp.role_points_en) ? exp.role_points_en : [],
+    })),
+    projects: (raw.projects || []).map((proj) => ({
+      ...proj,
+      gallery_images: Array.isArray(proj.gallery_images) ? proj.gallery_images : [],
+    })),
+    certificates: raw.certificates || [],
   };
+}
+
+export function getApiBase(): string {
+  return API_BASE;
 }
 
 export const apiClient = {
@@ -262,8 +277,8 @@ export const apiClient = {
     token: string,
     payload: Omit<
       Project,
-      'id' | 'profile_id' | 'created_at' | 'updated_at' | 'cover_image_path'
-    > & { coverFile?: File; fallbackCoverPath?: string }
+      'id' | 'profile_id' | 'created_at' | 'updated_at' | 'cover_image_path' | 'gallery_images'
+    > & { coverFile?: File; fallbackCoverPath?: string; galleryFiles?: File[] }
   ): Promise<{ project: Project }> {
     const formData = new FormData();
     formData.append('category_tag', payload.category_tag);
@@ -280,6 +295,11 @@ export const apiClient = {
     } else if (payload.fallbackCoverPath) {
       formData.append('fallback_cover_path', payload.fallbackCoverPath);
     }
+    if (payload.galleryFiles && payload.galleryFiles.length > 0) {
+      for (const gf of payload.galleryFiles) {
+        formData.append('gallery', gf);
+      }
+    }
 
     return requestJson(
       '/api/v1/admin/projects',
@@ -291,7 +311,7 @@ export const apiClient = {
   updateProject(
     token: string,
     id: string,
-    patch: Partial<Project> & { coverFile?: File }
+    patch: Partial<Project> & { coverFile?: File; galleryFiles?: File[] }
   ): Promise<{ project: Project }> {
     const formData = new FormData();
     if (patch.category_tag !== undefined) formData.append('category_tag', patch.category_tag);
@@ -312,6 +332,14 @@ export const apiClient = {
     if (patch.coverFile) {
       formData.append('cover', patch.coverFile);
     }
+    if (patch.gallery_images !== undefined) {
+      formData.append('existing_gallery_images', JSON.stringify(patch.gallery_images));
+    }
+    if (patch.galleryFiles && patch.galleryFiles.length > 0) {
+      for (const gf of patch.galleryFiles) {
+        formData.append('gallery', gf);
+      }
+    }
 
     return requestJson(
       `/api/v1/admin/projects/${encodeURIComponent(id)}`,
@@ -323,6 +351,68 @@ export const apiClient = {
   deleteProject(token: string, id: string): Promise<{ deleted: boolean }> {
     return requestJson(
       `/api/v1/admin/projects/${encodeURIComponent(id)}`,
+      { method: 'DELETE' },
+      token
+    );
+  },
+
+  createCertificate(
+    token: string,
+    payload: Omit<Certificate, 'id' | 'profile_id' | 'created_at' | 'updated_at' | 'image_path'> & {
+      imageFile?: File;
+    }
+  ): Promise<{ certificate: Certificate }> {
+    const formData = new FormData();
+    formData.append('title', payload.title);
+    formData.append('issuer', payload.issuer);
+    formData.append('issue_year', payload.issue_year);
+    formData.append('expiry_year', payload.expiry_year || '');
+    formData.append('score', payload.score || '');
+    formData.append('show_image', String(payload.show_image));
+    formData.append('display_order', String(payload.display_order));
+    if (payload.imageFile) {
+      formData.append('image', payload.imageFile);
+    }
+
+    return requestJson(
+      '/api/v1/admin/certificates',
+      { method: 'POST', body: formData },
+      token
+    );
+  },
+
+  updateCertificate(
+    token: string,
+    id: string,
+    patch: Partial<Certificate> & { imageFile?: File; removeImage?: boolean }
+  ): Promise<{ certificate: Certificate }> {
+    const formData = new FormData();
+    if (patch.title !== undefined) formData.append('title', patch.title);
+    if (patch.issuer !== undefined) formData.append('issuer', patch.issuer);
+    if (patch.issue_year !== undefined) formData.append('issue_year', patch.issue_year);
+    if (patch.expiry_year !== undefined) formData.append('expiry_year', patch.expiry_year);
+    if (patch.score !== undefined) formData.append('score', patch.score);
+    if (patch.show_image !== undefined) formData.append('show_image', String(patch.show_image));
+    if (patch.display_order !== undefined) {
+      formData.append('display_order', String(patch.display_order));
+    }
+    if (patch.imageFile) {
+      formData.append('image', patch.imageFile);
+    }
+    if (patch.removeImage) {
+      formData.append('remove_image', 'true');
+    }
+
+    return requestJson(
+      `/api/v1/admin/certificates/${encodeURIComponent(id)}`,
+      { method: 'PUT', body: formData },
+      token
+    );
+  },
+
+  deleteCertificate(token: string, id: string): Promise<{ deleted: boolean }> {
+    return requestJson(
+      `/api/v1/admin/certificates/${encodeURIComponent(id)}`,
       { method: 'DELETE' },
       token
     );

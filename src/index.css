@@ -71,11 +71,54 @@
   animation-play-state: paused;
 }
 
-/* Giant hero watermark text outline + gradient fill */
+/* Giant hero watermark text outline + animated IT holographic gradient fill */
+@keyframes hero-it-shimmer {
+  0% {
+    background-position: 0% 50%;
+    filter: drop-shadow(0 0 18px rgba(16, 185, 129, 0.08));
+  }
+  50% {
+    background-position: 100% 50%;
+    filter: drop-shadow(0 0 28px rgba(56, 189, 248, 0.22));
+  }
+  100% {
+    background-position: 0% 50%;
+    filter: drop-shadow(0 0 18px rgba(16, 185, 129, 0.08));
+  }
+}
+
+@keyframes hero-scanline-sweep {
+  0%, 100% {
+    transform: translateY(-48%);
+    opacity: 0;
+  }
+  20%, 80% {
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(48%);
+    opacity: 0.7;
+  }
+}
+
 .hero-display-text {
-  background: linear-gradient(180deg, rgba(248, 250, 252, 0.96) 0%, rgba(148, 163, 184, 0.62) 68%, rgba(16, 185, 129, 0.35) 100%);
+  background: linear-gradient(
+    115deg,
+    rgba(248, 250, 252, 0.94) 0%,
+    rgba(148, 163, 184, 0.65) 28%,
+    rgba(16, 185, 129, 0.85) 48%,
+    rgba(56, 189, 248, 0.88) 54%,
+    rgba(148, 163, 184, 0.6) 72%,
+    rgba(248, 250, 252, 0.92) 100%
+  );
+  background-size: 240% 240%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  -webkit-text-stroke: 1px rgba(148, 163, 184, 0.16);
+  -webkit-text-stroke: 1px rgba(56, 189, 248, 0.22);
+  animation: hero-it-shimmer 7s ease-in-out infinite;
+}
+
+.hero-scanline {
+  animation: hero-scanline-sweep 5.5s ease-in-out infinite;
 }

@@ -1,14 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import { Eye, EyeOff, ImagePlus, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Eye, EyeOff, ImagePlus, Images, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import type { Project } from '../../types/portfolio';
+import { isPdfFile } from '../../utils/pdfRenderer';
 import { ResolvedImage } from '../common/ResolvedImage';
+import type { ConfirmRequest } from './ActionConfirmModal';
 
 interface ProjectsPanelProps {
   onNotify: (msg: string) => void;
+  onConfirmAction: (req: ConfirmRequest) => void;
 }
 
-export const ProjectsPanel: React.FC<ProjectsPanelProps> = ({ onNotify }) => {
+export const ProjectsPanel: React.FC<ProjectsPanelProps> = ({
+  onNotify,
+  onConfirmAction,
+}) => {
   const { portfolio, createProject, updateProject, deleteProject } = usePortfolio();
 
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -24,6 +30,11 @@ export const ProjectsPanel: React.FC<ProjectsPanelProps> = ({ onNotify }) => {
   const [coverFile, setCoverFile] = useState<File | undefined>(undefined);
   const [previewObjectUrl, setPreviewObjectUrl] = useState<string>('');
   const [existingCoverPath, setExistingCoverPath] = useState<string>('/assets/project-ecommerce.jpg');
+
+  // Gallery / highlight slider images
+  const [existingGalleryImages, setExistingGalleryImages] = useState<string[]>([]);
+  const [galleryFiles, setGalleryFiles] = useState<File[]>([]);
+  const [galleryPreviewUrls, setGalleryPreviewUrls] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -33,6 +44,17 @@ export const ProjectsPanel: React.FC<ProjectsPanelProps> = ({ onNotify }) => {
       }
     };
   }, [previewObjectUrl]);
+
+  useEffect(() => {
+    return () => {
+      galleryPreviewUrls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [galleryPreviewUrls]);
+
+  const clearGalleryPreviews = () => {
+    galleryPreviewUrls.forEach((url) => URL.revokeObjectURL(url));
+    setGalleryPreviewUrls([]);
+  };
 
   const resetForm = () => {
     setEditingId(null);
@@ -51,6 +73,9 @@ export const ProjectsPanel: React.FC<ProjectsPanelProps> = ({ onNotify }) => {
       setPreviewObjectUrl('');
     }
     setExistingCoverPath('/assets/project-ecommerce.jpg');
+    setExistingGalleryImages([]);
+    setGalleryFiles([]);
+    clearGalleryPreviews();
   };
 
   const startEdit = (proj: Project) => {
@@ -70,6 +95,9 @@ export const ProjectsPanel: React.FC<ProjectsPanelProps> = ({ onNotify }) => {
       setPreviewObjectUrl('');
     }
     setExistingCoverPath(proj.cover_image_path);
+    setExistingGalleryImages(Array.isArray(proj.gallery_images) ? proj.gallery_images : []);
+    setGalleryFiles([]);
+    clearGalleryPreviews();
   };
 
   const handleCoverSelect = (file?: File) => {
@@ -81,52 +109,83 @@ export const ProjectsPanel: React.FC<ProjectsPanelProps> = ({ onNotify }) => {
     setPreviewObjectUrl(URL.createObjectURL(file));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleAddGalleryFiles = (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    const picked = Array.from(fileList);
+    const urls = picked.map((f) => URL.createObjectURL(f));
+    setGalleryFiles((prev) => [...prev, ...picked]);
+    setGalleryPreviewUrls((prev) => [...prev, ...urls]);
+  };
+
+  const handleRemoveExistingGallery = (index: number) => {
+    setExistingGalleryImages((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleRemoveQueuedGallery = (index: number) => {
+    URL.revokeObjectURL(galleryPreviewUrls[index]);
+    setGalleryFiles((prev) => prev.filter((_, i) => i !== index));
+    setGalleryPreviewUrls((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !categoryTag.trim()) return;
-    setSubmitting(true);
     const techArray = techStackText
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
 
-    try {
-      if (editingId) {
-        await updateProject(editingId, {
-          category_tag: categoryTag.trim(),
-          title: title.trim(),
-          description_id: descId.trim(),
-          description_en: descEn.trim(),
-          tech_stack: techArray,
-          live_demo_url: liveDemoUrl.trim(),
-          repo_url: repoUrl.trim(),
-          is_published: isPublished,
-          display_order: Number(displayOrder) || 0,
-          coverFile,
-        });
-        onNotify('Proyek berhasil diperbarui.');
-      } else {
-        await createProject({
-          category_tag: categoryTag.trim(),
-          title: title.trim(),
-          description_id: descId.trim(),
-          description_en: descEn.trim(),
-          tech_stack: techArray,
-          live_demo_url: liveDemoUrl.trim(),
-          repo_url: repoUrl.trim(),
-          is_published: isPublished,
-          display_order: Number(displayOrder) || portfolio.projects.length + 1,
-          coverFile,
-          fallbackCoverPath: '/assets/project-ecommerce.jpg',
-        });
-        onNotify('Proyek baru berhasil ditambahkan.');
-      }
-      resetForm();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Gagal menyimpan proyek.');
-    } finally {
-      setSubmitting(false);
-    }
+    const isEditing = Boolean(editingId);
+    onConfirmAction({
+      title: isEditing ? 'Konfirmasi Perubahan Proyek' : 'Konfirmasi Tambah Proyek',
+      description: isEditing
+        ? `Apakah Anda yakin ingin menyimpan perubahan pada proyek "${title.trim()}"?`
+        : `Apakah Anda yakin ingin menambahkan proyek baru "${title.trim()}"?`,
+      confirmText: isEditing ? 'Ya, Simpan Perubahan' : 'Ya, Tambahkan Data',
+      onConfirm: async () => {
+        setSubmitting(true);
+        try {
+          if (editingId) {
+            await updateProject(editingId, {
+              category_tag: categoryTag.trim(),
+              title: title.trim(),
+              description_id: descId.trim(),
+              description_en: descEn.trim(),
+              tech_stack: techArray,
+              live_demo_url: liveDemoUrl.trim(),
+              repo_url: repoUrl.trim(),
+              is_published: isPublished,
+              display_order: Number(displayOrder) || 0,
+              coverFile,
+              gallery_images: existingGalleryImages,
+              galleryFiles,
+            });
+            onNotify(`Proyek "${title.trim()}" berhasil diubah.`);
+          } else {
+            await createProject({
+              category_tag: categoryTag.trim(),
+              title: title.trim(),
+              description_id: descId.trim(),
+              description_en: descEn.trim(),
+              tech_stack: techArray,
+              live_demo_url: liveDemoUrl.trim(),
+              repo_url: repoUrl.trim(),
+              is_published: isPublished,
+              display_order: Number(displayOrder) || portfolio.projects.length + 1,
+              coverFile,
+              fallbackCoverPath: '/assets/project-ecommerce.jpg',
+              galleryFiles,
+            });
+            onNotify(`Proyek baru "${title.trim()}" berhasil ditambahkan.`);
+          }
+          resetForm();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Gagal menyimpan proyek.');
+        } finally {
+          setSubmitting(false);
+        }
+      },
+    });
   };
 
   return (
@@ -160,8 +219,9 @@ export const ProjectsPanel: React.FC<ProjectsPanelProps> = ({ onNotify }) => {
           <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
             <div className="aspect-[16/9] w-full overflow-hidden">
               {previewObjectUrl ? (
-                <img
-                  src={previewObjectUrl}
+                <ResolvedImage
+                  srcPath={previewObjectUrl}
+                  isPdfHint={isPdfFile(coverFile)}
                   alt="Cover preview"
                   className="h-full w-full object-cover"
                 />
@@ -176,12 +236,91 @@ export const ProjectsPanel: React.FC<ProjectsPanelProps> = ({ onNotify }) => {
             </div>
             <label className="flex cursor-pointer items-center justify-center gap-2 border-t border-slate-800 bg-slate-900/80 px-4 py-2.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/15">
               <ImagePlus className="h-4 w-4" />
-              <span>{coverFile ? coverFile.name : 'Pilih Gambar Cover dari Perangkat'}</span>
+              <span>{coverFile ? coverFile.name : 'Pilih Cover (Gambar / PDF) dari Perangkat'}</span>
               <input
                 type="file"
-                accept="image/*"
+                accept="image/*,application/pdf,.pdf"
                 className="hidden"
-                onChange={(e) => handleCoverSelect(e.target.files?.[0])}
+                onChange={(e) => {
+                  handleCoverSelect(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          </div>
+        </div>
+
+        {/* Highlight Slider / Gallery Images */}
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
+            <label className="font-mono text-xs text-slate-300">
+              Gambar Highlight Slider <span className="text-slate-500">(Bisa Banyak Gambar)</span>
+            </label>
+            <span className="font-mono text-[11px] text-sky-400">
+              {existingGalleryImages.length + galleryFiles.length} foto tambahan
+            </span>
+          </div>
+
+          <div className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+            {(existingGalleryImages.length > 0 || galleryPreviewUrls.length > 0) && (
+              <div className="grid grid-cols-3 gap-2">
+                {existingGalleryImages.map((imgPath, idx) => (
+                  <div
+                    key={`existing-${idx}-${imgPath}`}
+                    className="group relative aspect-[16/10] overflow-hidden rounded-lg border border-slate-700 bg-slate-900"
+                  >
+                    <ResolvedImage
+                      srcPath={imgPath}
+                      fallbackPath="/assets/project-ecommerce.jpg"
+                      alt={`Highlight ${idx + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveExistingGallery(idx)}
+                      aria-label="Hapus gambar highlight"
+                      className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-rose-600/90 text-white shadow transition hover:bg-rose-500"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+                {galleryPreviewUrls.map((url, idx) => (
+                  <div
+                    key={`new-${idx}-${url}`}
+                    className="group relative aspect-[16/10] overflow-hidden rounded-lg border border-emerald-500/50 bg-slate-900"
+                  >
+                    <ResolvedImage
+                      srcPath={url}
+                      isPdfHint={isPdfFile(galleryFiles[idx])}
+                      alt={`Baru ${idx + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveQueuedGallery(idx)}
+                      aria-label="Batal unggah gambar"
+                      className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-rose-600/90 text-white shadow transition hover:bg-rose-500"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-slate-700 bg-slate-900/70 px-3 py-2 text-xs font-semibold text-sky-300 transition hover:border-sky-500/50 hover:bg-sky-500/10">
+              <Images className="h-4 w-4" />
+              <span>Tambah Gambar / PDF Highlight (Untuk Slider Detail)</span>
+              <input
+                type="file"
+                accept="image/*,application/pdf,.pdf"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  handleAddGalleryFiles(e.target.files);
+                  e.target.value = '';
+                }}
               />
             </label>
           </div>
@@ -302,63 +441,80 @@ export const ProjectsPanel: React.FC<ProjectsPanelProps> = ({ onNotify }) => {
 
       {/* List */}
       <div className="space-y-3 lg:col-span-7">
-        {portfolio.projects.map((proj) => (
-          <div
-            key={proj.id}
-            className="flex flex-col gap-4 rounded-2xl border border-slate-800 bg-[#0e1523] p-4 sm:flex-row sm:items-center"
-          >
-            <div className="aspect-[16/10] w-full shrink-0 overflow-hidden rounded-xl border border-slate-800 bg-slate-950 sm:w-40">
-              <ResolvedImage
-                srcPath={proj.cover_image_path}
-                fallbackPath="/assets/project-ecommerce.jpg"
-                alt={proj.title}
-                className="h-full w-full object-cover"
-              />
-            </div>
-
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
-                  {proj.category_tag}
-                </span>
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
-                    proj.is_published
-                      ? 'border-sky-500/30 bg-sky-500/10 text-sky-300'
-                      : 'border-amber-500/30 bg-amber-500/10 text-amber-300'
-                  }`}
-                >
-                  {proj.is_published ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-                  {proj.is_published ? 'Published' : 'Draft'}
-                </span>
+        {portfolio.projects.map((proj) => {
+          const totalSlides = 1 + (proj.gallery_images?.length || 0);
+          return (
+            <div
+              key={proj.id}
+              className="flex flex-col gap-4 rounded-2xl border border-slate-800 bg-[#0e1523] p-4 sm:flex-row sm:items-center"
+            >
+              <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden rounded-xl border border-slate-800 bg-slate-950 sm:w-40">
+                <ResolvedImage
+                  srcPath={proj.cover_image_path}
+                  fallbackPath="/assets/project-ecommerce.jpg"
+                  alt={proj.title}
+                  className="h-full w-full object-cover"
+                />
+                {totalSlides > 1 && (
+                  <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 rounded-md bg-slate-950/85 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-300 backdrop-blur-md">
+                    <Images className="h-3 w-3" />
+                    {totalSlides}
+                  </span>
+                )}
               </div>
-              <h4 className="truncate font-display text-base font-bold text-white">{proj.title}</h4>
-              <p className="line-clamp-2 text-xs text-slate-400">{proj.description_id}</p>
-            </div>
 
-            <div className="flex shrink-0 items-center gap-2 sm:flex-col">
-              <button
-                type="button"
-                onClick={() => startEdit(proj)}
-                className="inline-flex w-full items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-sky-400"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-                <span>Edit</span>
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  await deleteProject(proj.id);
-                  onNotify('Proyek & aset cover terkait dihapus.');
-                }}
-                className="inline-flex w-full items-center justify-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>Hapus</span>
-              </button>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
+                    {proj.category_tag}
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                      proj.is_published
+                        ? 'border-sky-500/30 bg-sky-500/10 text-sky-300'
+                        : 'border-amber-500/30 bg-amber-500/10 text-amber-300'
+                    }`}
+                  >
+                    {proj.is_published ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                    {proj.is_published ? 'Published' : 'Draft'}
+                  </span>
+                </div>
+                <h4 className="truncate font-display text-base font-bold text-white">{proj.title}</h4>
+                <p className="line-clamp-2 text-xs text-slate-400">{proj.description_id}</p>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2 sm:flex-col">
+                <button
+                  type="button"
+                  onClick={() => startEdit(proj)}
+                  className="inline-flex w-full items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-sky-400"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  <span>Edit</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onConfirmAction({
+                      title: 'Hapus Proyek?',
+                      description: `Apakah Anda yakin ingin menghapus proyek "${proj.title}" beserta seluruh aset cover dan gambar slider-nya?`,
+                      confirmText: 'Ya, Hapus',
+                      variant: 'rose',
+                      onConfirm: async () => {
+                        await deleteProject(proj.id);
+                        onNotify(`Proyek "${proj.title}" & aset terkait berhasil dihapus.`);
+                      },
+                    })
+                  }
+                  className="inline-flex w-full items-center justify-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Hapus</span>
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
