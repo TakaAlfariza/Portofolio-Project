@@ -32,9 +32,18 @@ export function createApp({ config, repository, storageDir }: CreateAppOptions):
     .map((o) => o.trim())
     .filter(Boolean);
 
+  if (process.env.VERCEL_URL) {
+    allowedOrigins.push(`https://${process.env.VERCEL_URL}`);
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    allowedOrigins.push(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+  }
+
+  const allowAnyOrigin = allowedOrigins.length === 0 || allowedOrigins.includes('*');
+
   app.use(
     cors({
-      origin: allowedOrigins.length > 0 ? allowedOrigins : true,
+      origin: allowAnyOrigin ? true : allowedOrigins,
       credentials: true,
     })
   );
