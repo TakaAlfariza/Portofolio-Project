@@ -157,7 +157,7 @@ const resources = {
         bootComplete: 'SYSTEM READY // MOUNTING INTERFACE',
       },
       hero: {
-        sysStatus: 'SYS.ONLINE // PORTFOLIO v1.0',
+        sysStatus: 'SYS.ONLINE // PORTFOLIO v3.1',
         scrollDown: 'Scroll down',
         exploreProjects: 'Explore Projects',
         contactMe: 'Contact Me',
