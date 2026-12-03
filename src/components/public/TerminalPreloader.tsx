@@ -102,7 +102,7 @@ export const TerminalPreloader: React.FC<TerminalPreloaderProps> = ({ isOpen, on
                 <Terminal className="h-3.5 w-3.5 text-emerald-400" />
                 <span>alfariza@sys-boot:~</span>
               </div>
-              <span className="font-mono text-[11px] text-emerald-400/80">v1.0</span>
+              <span className="font-mono text-[11px] text-emerald-400/80">v3.1</span>
             </div>
 
             {/* Boot Output Lines */}
