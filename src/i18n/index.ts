@@ -20,7 +20,7 @@ const resources = {
         bootComplete: 'SISTEM SIAP // MEMUAT ANTARMUKA',
       },
       hero: {
-        sysStatus: 'SYS.ONLINE // PORTFOLIO v1.0',
+        sysStatus: 'SYS.ONLINE // PORTFOLIO v3.1',
         scrollDown: 'Gulir ke bawah',
         exploreProjects: 'Jelajahi Proyek',
         contactMe: 'Hubungi Saya',
